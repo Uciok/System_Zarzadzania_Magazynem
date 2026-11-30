@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import assistant, auth
+from app import assistant, auth, backups
 from app.main import app
 
 
@@ -17,6 +17,7 @@ def database(tmp_path, monkeypatch):
     assistant._used.clear()
     assistant._busy.clear()
     assistant._down.clear()
+    backups._problem.clear()
 
 
 @pytest.fixture

@@ -1,6 +1,6 @@
 # System zarządzania magazynem zbożowym: plan krok po kroku
 
-Wersja 2.25, 30.11.2026. Prowizoryczna aplikacja. **Stan: wszystkie kroki 1–13 zamknięte.** Zmiany ustaleń są zgłaszane w trakcie budowy.
+Wersja 2.28, 30.11.2026. Prowizoryczna aplikacja. **Stan: wszystkie kroki 1–14 zamknięte.** Zmiany ustaleń są zgłaszane w trakcie budowy.
 
 Wcześniejszy, obszerny plan z monitoringiem (`docs/PLAN-pelny.md`) i szkic (`docs/szkic-magazynu.jpg`) są tylko lokalnie, poza repozytorium.
 
@@ -46,6 +46,8 @@ Robimy **jeden krok naraz**. Krok zaczyna się po wyraźnym „zaczynaj krok N".
 | 11 ✔ | Dokumenty do druku | Kwit, PZ i WZ z poprawnymi danymi |
 | 12 ✔ | MCP | Claude odpowiada na pytania o stan i kontrakty |
 | 13 ✔ | Asystent na stronie | Odpowiada na pytania o magazyn, na inne odmawia |
+| 14 ✔ | Bezpieczeństwo, część 1: kopie bazy i HTTPS | Kopia powstaje codziennie i da się odtworzyć; drugi komputer łączy się przez HTTPS |
+| 14 ✔ | Bezpieczeństwo, część 2 (prosta): wylogowanie po bezczynności, nagłówki przeglądarki, ochrona `.env` | Po godzinie bez ruchu trzeba zalogować się ponownie |
 
 ## Przyjęcie zboża: badanie i gazowanie
 

@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
-from . import assistant_pages, auth, contract_pages, db, document_pages, partner_pages, settlement_pages, stock_pages, warehouse_pages, weighing_pages
+from . import assistant_pages, auth, contract_pages, db, document_pages, partner_pages, security_pages, settlement_pages, stock_pages, warehouse_pages, weighing_pages
 from .errors import UserError
 from .web import go, page
 
@@ -28,10 +28,18 @@ public = APIRouter()
 private = APIRouter(dependencies=[Depends(auth.current_user)])
 admin = APIRouter(dependencies=[Depends(auth.admin_user)])
 
-def with_session(response, token: str):
-    # Bez secure=True: w sieci biura strona działa po HTTP.
+# przeglądarka uruchamia tylko skrypty tej aplikacji; style w atrybutach są potrzebne do pasków
+POLICY = (
+    "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none';"
+    " form-action 'self'; frame-ancestors 'none'"
+)
+
+
+def with_session(request: Request, response, token: str):
+    # Bez szyfrowania aplikacja działa tylko na komputerze-serwerze (start.py).
     response.set_cookie(
-        auth.COOKIE, token, max_age=auth.SESSION_SECONDS, httponly=True, samesite="strict", path="/"
+        auth.cookie_name(request), token, max_age=auth.SESSION_SECONDS, httponly=True, samesite="strict", path="/",
+        secure=request.url.scheme == "https",
     )
     return response
 
@@ -46,6 +54,7 @@ async def protect(request: Request, call_next):
             return PlainTextResponse("Żądanie z obcej strony zostało odrzucone.", status_code=403)
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-cache" if request.url.path.startswith("/static/") else "no-store"
+    response.headers["Content-Security-Policy"] = POLICY
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     # nie "no-referrer": wtedy przeglądarka wysyła formularze z Origin: null
@@ -109,15 +118,15 @@ def login(request: Request, login: str = Form(""), password: str = Form(""), con
         token = auth.log_in(conn, login, password, request.client.host if request.client else "")
     except UserError as error:
         return page(request, "login.html", 400, error=str(error), login=login)
-    return with_session(go("/"), token)
+    return with_session(request, go("/"), token)
 
 
 @public.post("/wyloguj")
 def logout(request: Request, conn=Depends(db.get_db)):
-    if token := request.cookies.get(auth.COOKIE):
+    if token := request.cookies.get(auth.cookie_name(request)):
         auth.end_session(conn, token)
     response = go("/logowanie")
-    response.delete_cookie(auth.COOKIE, path="/")
+    response.delete_cookie(auth.cookie_name(request), path="/", secure=request.url.scheme == "https", httponly=True, samesite="strict")
     return response
 
 
@@ -140,7 +149,7 @@ def first_account(
     except UserError as error:
         return page(request, "first.html", 400, allowed=True, error=str(error), login=login, name=name)
     user = conn.execute("SELECT id FROM users WHERE login_key = ?", (auth.login_key(login),)).fetchone()
-    return with_session(go("/"), auth.start_session(conn, user["id"]))
+    return with_session(request, go("/"), auth.start_session(conn, user["id"]))
 
 
 # --- strony po zalogowaniu ---
@@ -162,7 +171,7 @@ def change_password(
         auth.set_password(conn, user["id"], password, repeat)
     except UserError as error:
         return page(request, "password.html", 400, user=user, error=str(error))
-    return with_session(go("/?ok=haslo"), auth.start_session(conn, user["id"]))
+    return with_session(request, go("/?ok=haslo"), auth.start_session(conn, user["id"]))
 
 
 # --- konta (administrator) ---
@@ -221,5 +230,6 @@ for router in (
     partner_pages.private, partner_pages.admin, weighing_pages.private, weighing_pages.admin,
     contract_pages.private, contract_pages.admin, settlement_pages.admin,
     document_pages.private, document_pages.admin, assistant_pages.private,
+    security_pages.admin,
 ):
     app.include_router(router)

@@ -17,7 +17,9 @@ Gotowe:
 - rozliczenia i ewidencja płatności (bez VAT i faktur),
 - dokumenty do druku: kwit wagowy, PZ, WZ,
 - MCP: Claude odpowiada na pytania o dane, tylko odczyt,
-- asystent na stronie: odpowiada tylko na pytania o magazyn, tylko odczyt.
+- asystent na stronie: odpowiada tylko na pytania o magazyn, tylko odczyt,
+- codzienne kopie bazy, także szyfrowane w drugim miejscu,
+- HTTPS w sieci lokalnej.
 
 ## Technologia
 
@@ -50,17 +52,39 @@ Tylko na tym komputerze:
 .venv/bin/python start.py --lokalnie
 ```
 
-Program wypisze adresy, pod którymi działa. Na komputerze-serwerze jest to http://localhost:8000.
+Program wypisze adresy, pod którymi działa. Na komputerze-serwerze jest to http://localhost:8000, a na innych `https://<adres>:8443`. Zwykłe HTTP nie jest widoczne w sieci.
 
 Przy pierwszym uruchomieniu załóż konto administratora. Można to zrobić tylko na komputerze-serwerze. Pozostałe konta administrator dodaje w zakładce „Konta".
 
 ## Dane
 
-Baza powstaje w `data/magazyn.db` i nie trafia do repozytorium. Inną lokalizację można wskazać zmienną `MAGAZYN_DB`. System nie robi jeszcze kopii zapasowych.
+Baza powstaje w `data/magazyn.db` i nie trafia do repozytorium. Inną lokalizację można wskazać zmienną `MAGAZYN_DB`.
+
+## Kopie bazy
+
+Program sam robi codziennie kopię w `data/kopie` i sprawdza ją po zapisie. Zostaje 30 ostatnich kopii i po jednej z 12 miesięcy. Kopie nie zawierają sesji logowania.
+
+Drugie miejsce, np. pendrive, ustaw raz na komputerze-serwerze:
+
+```bash
+.venv/bin/python kopia.py ustaw
+```
+
+Kopie w drugim miejscu są szyfrowane hasłem (AES-256). **Bez hasła nie da się ich odczytać**, więc zapisz je poza tym komputerem. Pozostałe polecenia: `teraz`, `lista`, `rozpakuj PLIK CEL` (odczyt bez ruszania bazy) i `przywroc PLIK` (przy wyłączonej aplikacji; poprzednia baza zostaje zachowana). Plik `.env` nie wchodzi do kopii.
 
 ## Bezpieczeństwo
 
-System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokalnej i nie wystawiaj do internetu.
+Przy pierwszym starcie powstaje certyfikat w `data/https`. Żeby przeglądarka na innym komputerze mu zaufała:
+
+1. Na komputerze-serwerze otwórz zakładkę „Bezpieczeństwo" i pobierz `magazyn-zaufany.crt`.
+2. Przenieś plik na pendrivie (nie przez sieć) i porównaj odcisk SHA-256.
+3. macOS: otwórz plik w Pęku kluczy i ustaw „Zawsze ufaj". Windows: zainstaluj go w magazynie „Zaufane główne urzędy certyfikacji".
+
+Klucz wystawcy certyfikatu jest usuwany zaraz po użyciu, a sam wystawca jest ograniczony do tego komputera i adresów prywatnych. Po zmianie adresu komputera uruchom `start.py --nowy-certyfikat` i powtórz te kroki. Stały adres w routerze oszczędza tej pracy.
+
+Po godzinie bezczynności trzeba zalogować się ponownie. Plik `.env` ustaw jako czytelny tylko dla siebie (`chmod 600 .env`).
+
+Używaj systemu w zaufanej sieci lokalnej i nie wystawiaj go do internetu.
 
 ## MCP (pytania do Claude)
 
@@ -121,6 +145,8 @@ Na pytania spoza magazynu asystent odmawia. Każde pytanie jest najpierw osobno 
 | `app/settlements.py`, `app/settlement_pages.py` | rozliczenia, płatności i ich strony |
 | `app/documents.py`, `app/document_pages.py` | dokumenty, dane firmy i ich strony |
 | `app/templates`, `app/static` | szablony stron i wygląd (wspólne znaki: `ui.html`, kolory i pismo: `style.css`) |
+| `app/backups.py`, `kopia.py` | kopie bazy i ich odtwarzanie |
+| `app/certificate.py`, `app/security_pages.py` | certyfikat HTTPS i strona Bezpieczeństwo |
 | `app/reading.py` | odczyt danych dla MCP i asystenta |
 | `app/assistant.py`, `app/assistant_pages.py` | asystent i jego strona |
 | `mcp_server.py`, `.mcp.json` | odczyt danych przez Claude (MCP) |

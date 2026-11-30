@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block heading %}Bezpieczeństwo{% endblock %}
+{% block content %}
+{% for problem in backups.problems %}<p class="note bad">{{ problem }}</p>{% endfor %}
+<div class="split">
+<section>
+<h2>Kopie bazy</h2>
+<dl class="facts">
+  <div><dt>Ten komputer</dt><dd>{% if backups.local %}<span class="tag ok">Działa</span>{% else %}<span class="tag bad">Brak kopii</span>{% endif %}</dd></div>
+  <div><dt>Drugie miejsce</dt><dd>{% if not backups.target %}<span class="tag bad">Nieustawione</span>{% elif backups.remote %}<span class="tag ok">Działa, szyfrowane</span>{% else %}<span class="tag bad">Brak kopii</span>{% endif %}{% if backups.target %}<small>{{ backups.target }}</small>{% else %}<small>Ustaw na komputerze-serwerze: kopia.py ustaw</small>{% endif %}</dd></div>
+</dl>
+<form method="post" action="/bezpieczenstwo/kopia" class="after"><button>Zrób kopię teraz</button></form>
+</section>
+<section>
+<h2>Szyfrowanie połączenia</h2>
+<dl class="facts">
+  <div><dt>To połączenie</dt><dd>{% if encrypted %}<span class="tag ok">Szyfrowane</span>{% else %}<span class="tag">Tylko na tym komputerze</span>{% endif %}</dd></div>
+  {% if certificate %}
+  <div><dt>Adresy dla innych komputerów</dt><dd>{% for a in certificate.addresses + certificate.names %}{% if a not in ("127.0.0.1", "localhost") %}https://{{ a }}:8443<br>{% endif %}{% endfor %}</dd></div>
+  <div><dt>Ważny do</dt><dd>{{ certificate.until | time }}{% if certificate.days < 30 %} <strong class="bad">wygasa za {{ certificate.days }} dni</strong>{% endif %}</dd></div>
+  {% if changed %}<div><dt>Adres komputera</dt><dd><strong class="bad">zmienił się, potrzebny nowy certyfikat</strong></dd></div>{% endif %}
+  <div><dt>Odcisk SHA-256</dt><dd>{{ certificate.fingerprint }}</dd></div>
+  {% else %}
+  <div><dt>Certyfikat</dt><dd><span class="tag bad">Brak</span></dd></div>
+  {% endif %}
+</dl>
+{% if certificate %}<p class="after"><a class="button" href="/bezpieczenstwo/certyfikat">Pobierz certyfikat</a></p>{% endif %}
+</section>
+</div>
+{% if rows %}
+<h2>Ostatnie kopie</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Data</th><th>Miejsce</th><th>Plik</th><th class="num">Rozmiar</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr><td class="keep">{{ r.at | time }}</td><td>{{ r.place }}</td><td>{{ r.name }}</td><td class="num">{{ r.size // 1024 }} KB</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

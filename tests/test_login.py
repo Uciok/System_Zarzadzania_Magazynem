@@ -140,3 +140,42 @@ def test_database_has_no_plain_passwords_or_tokens(server, tmp_path):
     raw = b"".join(p.read_bytes() for p in tmp_path.glob("test.db*"))
     assert PASSWORD.encode() not in raw
     assert server.cookies["magazyn_sesja"].encode() not in raw
+
+
+def set_expiry(seconds):
+    import time
+
+    from app import db
+    conn = db.connect()
+    conn.execute("UPDATE sessions SET expires_at = ?", (int(time.time()) + seconds,))
+    conn.close()
+
+
+def left():
+    import time
+
+    from app import db
+    conn = db.connect()
+    value = conn.execute("SELECT expires_at FROM sessions").fetchone()[0]
+    conn.close()
+    return value - int(time.time())
+
+
+def test_idle_session_ends_and_activity_extends_it(server):
+    assert 3590 <= left() <= 3600
+    set_expiry(100)
+    assert server.get("/").status_code == 200 and left() >= 3590
+    set_expiry(-1)
+    assert server.get("/").headers["location"] == "/logowanie"
+
+
+def test_session_is_not_saved_on_every_click(server):
+    set_expiry(3570)
+    server.get("/")
+    assert left() <= 3570
+
+
+def test_protective_headers(server):
+    for path in ("/", "/logowanie", "/static/style.css", "/nie-ma"):
+        policy = server.get(path).headers["content-security-policy"]
+        assert "default-src 'self'" in policy and "script" not in policy and "frame-ancestors 'none'" in policy

@@ -13,7 +13,9 @@ from .db import get_db, transaction
 from .errors import UserError
 
 COOKIE = "magazyn_sesja"
-SESSION_SECONDS = 12 * 3600
+SECURE_COOKIE = "__Host-magazyn"  # przy HTTPS przeglądarka nie wyśle go bez szyfrowania
+SESSION_SECONDS = 12 * 3600  # najdłuższy czas od zalogowania (ciasteczko)
+IDLE_SECONDS = 3600  # wylogowanie po godzinie bezczynności
 MIN_PASSWORD = 8
 MAX_PASSWORD = 200
 MAX_FAILURES = 5
@@ -153,7 +155,7 @@ def start_session(conn, user_id: int) -> str:
     now = int(time.time())
     with transaction(conn):
         conn.execute("DELETE FROM sessions WHERE expires_at <= ?", (now,))
-        conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user_id, now + SESSION_SECONDS))
+        conn.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_token_hash(token), user_id, now + IDLE_SECONDS))
     return token
 
 
@@ -165,15 +167,27 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def cookie_name(request: Request) -> str:
+    return SECURE_COOKIE if request.url.scheme == "https" else COOKIE
+
+
 def find_user(conn, request: Request):
-    token = request.cookies.get(COOKIE)
+    token = request.cookies.get(cookie_name(request))
     if not token:
         return None
-    return conn.execute(
-        "SELECT u.id, u.login, u.name, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id"
+    now = int(time.time())
+    row = conn.execute(
+        "SELECT u.id, u.login, u.name, u.is_admin, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id"
         " WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1",
-        (_token_hash(token), int(time.time())),
+        (_token_hash(token), now),
     ).fetchone()
+    # przedłużamy najwyżej raz na minutę, żeby nie zapisywać przy każdym kliknięciu
+    if row and row["expires_at"] < now + IDLE_SECONDS - 60:
+        try:
+            conn.execute("UPDATE sessions SET expires_at = ? WHERE token_hash = ?", (now + IDLE_SECONDS, _token_hash(token)))
+        except sqlite3.OperationalError:
+            pass  # baza chwilowo zajęta, sesja przedłuży się przy następnym kliknięciu
+    return row
 
 
 def current_user(request: Request, conn=Depends(get_db)):

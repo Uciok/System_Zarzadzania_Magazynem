@@ -69,6 +69,7 @@ MESSAGES = {
     "kontrakt_zmieniony": "Zmiany w kontrakcie zapisane.",
     "gatunek": "Gatunek dodany.",
     "pole": "Pole dodane.",
+    "kopia": "Kopia zrobiona.",
     "kontrahent": "Kontrahent dodany.",
     "rola": "Rola dodana. Pozostałe dane kontrahenta bez zmian.",
     "wazenie1": "Ważenie 1 zapisane. Można wpuścić na wagę następny pojazd.",
