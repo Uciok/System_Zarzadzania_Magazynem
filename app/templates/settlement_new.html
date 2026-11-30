@@ -1,9 +1,13 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Rozliczenie ważenia {{ w.id }}{% endblock %}
+{% block back %}<a class="back" href="/rozliczenia">Wszystkie rozliczenia</a>{% endblock %}
+{% block lead %}<p>{{ kinds[w.kind] }}</p>{% endblock %}
 {% block content %}
-<h1>{{ kinds[w.kind] }}: rozliczenie ważenia {{ w.id }}</h1>
+<div class="split">
 <dl class="facts">
   <div><dt>{{ "Odbiorca" if w.direction == "wydanie" else "Dostawca" }}</dt><dd>{{ w.partner }}</dd></div>
-  <div><dt>Gatunek</dt><dd>{{ w.commodity }}</dd></div>
+  <div><dt>Gatunek</dt><dd>{{ grain(w.commodity_id, w.commodity) }}</dd></div>
   {% if w.kind == "gazowanie" %}
   <div><dt>Zboże</dt><dd>nieprzyjęte, dostawca płaci tylko za gazowanie</dd></div>
   {% else %}
@@ -15,7 +19,7 @@
   {% endif %}
   {% endif %}
 </dl>
-<form method="post" class="card after" data-kind="{{ w.kind }}" data-net="{{ w.net_kg or 0 }}" data-price="{{ w.contract_price or '' }}">
+<form method="post" class="card" data-kind="{{ w.kind }}" data-net="{{ w.net_kg or 0 }}" data-price="{{ w.contract_price or '' }}">
   <input type="hidden" name="form_key" value="{{ form_key }}">
   {% if w.kind != "gazowanie" %}
   {% if w.contract_price %}
@@ -31,8 +35,9 @@
   <label>Inne potrącenia, zł (nieobowiązkowo) <input name="deduction" value="{{ f.deduction or '' }}" inputmode="decimal" autocomplete="off"></label>
   {% endif %}
   <label>Uwagi (wymagane przy potrąceniach i zmianie opłaty) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
-  <p>Kwota: <output class="stock">–</output></p>
-  <button>Zapisz rozliczenie</button> <a class="cancel" href="/rozliczenia">Anuluj</a>
+  <p class="result"><span>Kwota</span><output>–</output></p>
+  <div class="actions"><button>Zapisz rozliczenie</button> <a href="/rozliczenia">Anuluj</a></div>
 </form>
+</div>
 <script src="/static/settle.js" defer></script>
 {% endblock %}

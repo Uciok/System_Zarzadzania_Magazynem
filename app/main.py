@@ -3,8 +3,10 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, FastAPI, Form, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 
 from . import auth, contract_pages, db, document_pages, partner_pages, settlement_pages, stock_pages, warehouse_pages, weighing_pages
 from .errors import UserError
@@ -58,13 +60,27 @@ def login_required(request, exc):
 
 @app.exception_handler(auth.AdminRequired)
 def admin_required(request, exc):
-    return PlainTextResponse("Ta strona jest tylko dla administratora.", status_code=403)
+    return page(request, "message.html", 403, heading="Brak dostępu", error="Ta strona jest tylko dla administratora.")
 
 
 @app.exception_handler(OverflowError)
 def number_too_big(request, exc):
     """Numer w adresie większy, niż mieści baza, więc na pewno nie istnieje."""
-    return PlainTextResponse("Nie ma takiej strony.", status_code=404)
+    return page(request, "message.html", 404, error="Nie ma takiej strony.")
+
+
+@app.exception_handler(HTTPException)
+def http_error(request, exc):
+    text = "Nie ma takiej strony." if exc.status_code == 404 else "Tej czynności nie można tu wykonać."
+    return page(request, "message.html", exc.status_code, error=text)
+
+
+@app.exception_handler(RequestValidationError)
+def wrong_data(request, exc):
+    return page(
+        request, "message.html", 422, heading="Nieprawidłowe dane",
+        error="Formularz albo adres zawiera nieprawidłowe dane. Wróć i spróbuj ponownie.",
+    )
 
 
 # --- logowanie i pierwsze konto ---

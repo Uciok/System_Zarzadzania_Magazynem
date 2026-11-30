@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Pierwsze konto{% endblock %}
 {% block content %}
-<h1>Pierwsze konto</h1>
 {% if allowed %}
 <p>To będzie konto administratora. Administrator dodaje pozostałe osoby.</p>
 <form method="post" class="card">

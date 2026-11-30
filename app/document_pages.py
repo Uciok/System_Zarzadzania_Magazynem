@@ -56,7 +56,7 @@ def cancel(
         documents.cancel(conn, user["id"], document_id, reason)
     except UserError as error:
         return detail_view(request, conn, user, document_id, 400, error=str(error))
-    return go(f"/dokumenty/{document_id}?ok=zapisano")
+    return go(f"/dokumenty/{document_id}?ok=dokument_anulowany")
 
 
 @admin.get("/firma", response_class=HTMLResponse)
@@ -75,4 +75,4 @@ def save_company(
         documents.save_company(conn, data)
     except UserError as error:
         return page(request, "company.html", 400, user=user, f=data, error=str(error))
-    return go("/firma?ok=zapisano")
+    return go("/firma?ok=firma")

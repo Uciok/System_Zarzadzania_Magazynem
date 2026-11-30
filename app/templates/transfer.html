@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Przesunięcie{% endblock %}
+{% block back %}<a class="back" href="/">Magazyn</a>{% endblock %}
 {% block content %}
-<h1>Przesunięcie</h1>
 <p>Z pola <strong>{{ bin.section }} / {{ bin.name }}</strong>: {{ bin.commodity or "bez gatunku" }}, {{ bin.kg | kg }}.</p>
 {% if targets %}
 <form method="post" class="card">
@@ -13,11 +15,11 @@
       {% endfor %}
     </select>
   </label>
-  <label>Masa w kg <input name="kg" value="{{ kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <label>Masa w kg <input class="mass" name="kg" value="{{ kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
   <label>Uwagi (nieobowiązkowe) <input name="reason" value="{{ reason or '' }}" maxlength="200" autocomplete="off"></label>
-  <button>Przesuń</button> <a class="cancel" href="/">Anuluj</a>
+  <div class="actions"><button>Przesuń</button> <a href="/">Anuluj</a></div>
 </form>
 {% else %}
-<p>Nie ma innego aktywnego pola z tym samym gatunkiem. <a href="/">Wróć do magazynu</a></p>
+<div class="empty"><p>Nie ma innego aktywnego pola z tym samym gatunkiem, więc nie ma dokąd przesunąć zboża.</p><p><a href="/">Wróć do magazynu</a></p></div>
 {% endif %}
 {% endblock %}

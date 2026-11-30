@@ -8,9 +8,11 @@
   {% else %}
   <fieldset>
     <legend>Rodzaj</legend>
+    <div class="choice">
     {% for key, name in kinds.items() %}
     <label class="check"><input type="radio" name="kind" value="{{ key }}" required {{ "checked" if f.kind == key }}> {{ name }} {{ "od dostawcy" if key == "zakup" else "odbiorcy" }}</label>
     {% endfor %}
+    </div>
   </fieldset>
   <label>Kontrahent
     <select name="partner_id" required>
@@ -27,9 +29,11 @@
     </select>
   </label>
   {% endif %}
+  <div class="pair">
   <label>Ilość, kg <input name="quantity" value="{{ f.quantity or '' }}" inputmode="numeric" autocomplete="off" required></label>
   <label>Cena, zł za tonę netto <input name="price" value="{{ f.price or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  </div>
   <label>Termin <input name="deadline" type="date" value="{{ f.deadline or '' }}" required></label>
   <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="500" autocomplete="off"></label>
-  <button>Zapisz kontrakt</button> <a class="cancel" href="/kontrakty">Anuluj</a>
+  <div class="actions"><button>Zapisz kontrakt</button> <a href="/kontrakty">Anuluj</a></div>
 </form>

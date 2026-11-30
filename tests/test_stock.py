@@ -49,7 +49,7 @@ def test_correction_and_transfer_keep_the_sum(server, conn, bins):
     assert correct(server, bins["A"], "12 500").status_code == 303
     assert move(server, bins["A"], bins["B"], "2500").status_code == 303
     assert (kg(conn, bins["A"]), kg(conn, bins["B"])) == (10000, 2500)
-    assert [tuple(r) for r in stock.totals(conn)] == [("Żyto", 12500)]
+    assert [(r["name"], r["kg"]) for r in stock.totals(conn)] == [("Żyto", 12500)]
     html = server.get("/").text
     assert "10 000 kg" in html and "12 500 kg" in html
     assert correct(server, bins["A"], "9000", seen=10000, reason="inwentura").status_code == 303

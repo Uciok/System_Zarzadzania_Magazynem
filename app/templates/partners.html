@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Kontrahenci{% endblock %}
+{% block tools %}<a class="button" href="/kontrahenci/nowy">Dodaj kontrahenta</a>{% endblock %}
 {% block content %}
-<h1>Kontrahenci</h1>
-<p><a class="button" href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>
 <form class="filters" method="get">
   <label>Szukaj <input name="szukaj" value="{{ search }}" placeholder="nazwa, miejscowość, NIP, telefon"></label>
   <label>Rola
@@ -19,7 +20,7 @@
   <thead><tr><th>Nazwa</th><th>Rola</th><th>Miejscowość</th><th>NIP</th><th>Telefon</th><th>Stan</th></tr></thead>
   <tbody>
   {% for r in rows %}
-  <tr>
+  <tr class="{{ '' if r.active else 'off' }}">
     <td><a href="/kontrahenci/{{ r.id }}">{{ r.name }}</a></td>
     <td>{{ "Dostawca i odbiorca" if r.is_supplier and r.is_recipient else ("Dostawca" if r.is_supplier else "Odbiorca") }}</td>
     <td>{{ r.city }}</td>
@@ -32,6 +33,6 @@
 </table>
 </div>
 {% else %}
-<p>{{ "Nikogo nie znaleziono." if search or role else "Nie ma jeszcze kontrahentów." }}</p>
+<div class="empty"><p>{{ "Nikogo nie znaleziono." if search or role else "Nie ma jeszcze kontrahentów." }}</p></div>
 {% endif %}
 {% endblock %}

@@ -1,35 +1,53 @@
+{% macro link(path, text) %}<a href="{{ path }}"{% if request.url.path == path or (path != "/" and request.url.path.startswith(path + "/")) or (path == "/" and request.url.path.startswith("/pola/")) %} aria-current="page"{% endif %}>{{ text }}</a>{% endmacro %}
+{% macro brand() %}<a class="brand" href="/"><svg viewBox="0 0 34 26" aria-hidden="true"><path fill="#fff" stroke="#17214a" stroke-width="2.5" d="M1.5 1.5h31v23h-31z"/><path fill="#17214a" d="M5 1.5h2.5v23H5z"/><path fill="#e6b03c" d="M10 4.5h9v17h-9z"/><path fill="#a9b489" d="M21.5 4.5H25v17h-3.5z"/><path fill="#cf9350" d="M27 4.5h3v17h-3z"/></svg>Magazyn zbożowy</a>{% endmacro %}
 <!doctype html>
 <html lang="pl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Magazyn zbożowy{% endblock %}</title>
-  <link rel="icon" href="data:,">
+  <title>{% block title %}{{ self.heading() | striptags | trim }}{% endblock %} | Magazyn zbożowy</title>
+  <link rel="icon" href="/static/ikona.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-  <header>
-    <a class="brand" href="/">Magazyn zbożowy</a>
-    {% if user %}
-    <nav>
-      <a href="/">Magazyn</a>
-      <a href="/wazenia">Ważenia</a>
-      <a href="/kontrakty">Kontrakty</a>
-      {% if user.is_admin %}<a href="/rozliczenia">Rozliczenia</a>{% endif %}
-      <a href="/dokumenty">Dokumenty</a>
-      <a href="/ruchy">Ruchy</a>
-      <a href="/kontrahenci">Kontrahenci</a>
-      <a href="/gatunki">Gatunki</a>
-      {% if user.is_admin %}<a href="/firma">Firma</a> <a href="/konta">Konta</a>{% endif %}
-      <a href="/haslo">Zmień hasło</a>
-      <span>{{ user.name }}</span>
-      <form method="post" action="/wyloguj"><button class="plain">Wyloguj</button></form>
+<body class="{{ 'app' if user else 'public' }}">
+  {% if user %}
+  <a class="skip" href="#tresc">Przejdź do treści</a>
+  <header class="rail">
+    {{ brand() }}
+    <div class="start">
+      <a class="button" href="/wazenia/nowe/przyjecie">Nowe przyjęcie</a>
+      <a class="button second" href="/wazenia/nowe/wydanie">Nowe wydanie</a>
+    </div>
+    <nav aria-label="Główne menu">
+      <div class="group">
+        {{ link("/", "Magazyn") }}
+        {{ link("/wazenia", "Ważenia") }}
+        {{ link("/ruchy", "Ruchy") }}
+      </div>
+      <div class="group">
+        {{ link("/kontrakty", "Kontrakty") }}
+        {% if user.is_admin %}{{ link("/rozliczenia", "Rozliczenia") }}{% endif %}
+        {{ link("/dokumenty", "Dokumenty") }}
+      </div>
+      <div class="group">
+        {{ link("/kontrahenci", "Kontrahenci") }}
+        {{ link("/gatunki", "Gatunki") }}
+        {% if user.is_admin %}{{ link("/firma", "Firma") }}
+        {{ link("/konta", "Konta") }}{% endif %}
+      </div>
     </nav>
-    {% endif %}
+    <div class="who">
+      <strong>{{ user.name }}</strong>
+      <a href="/haslo">Zmień hasło</a>
+      <form method="post" action="/wyloguj"><button class="plain">Wyloguj</button></form>
+    </div>
   </header>
-  <main>
+  {% endif %}
+  <main id="tresc">
+    {% if not user %}{{ brand() }}{% endif %}
     {% if message %}<p class="note ok" role="status">{{ message }}</p>{% endif %}
     {% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+    {% block top %}<div class="head"><div>{% block back %}{% endblock %}<h1>{% block heading %}Magazyn zbożowy{% endblock %}</h1>{% block lead %}{% endblock %}</div>{% block tools %}{% endblock %}</div>{% endblock %}
     {% block content %}{% endblock %}
   </main>
 </body>

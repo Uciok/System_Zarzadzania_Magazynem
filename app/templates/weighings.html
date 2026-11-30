@@ -1,67 +1,55 @@
 {% extends "base.html" %}
-{% block content %}
-<h1>Ważenia</h1>
-{% if not older %}
-<p class="links">
-  <a class="button" href="/wazenia/nowe/przyjecie">Nowe przyjęcie</a>
-  <a class="button" href="/wazenia/nowe/wydanie">Nowe wydanie</a>
-</p>
-{% macro open_table(rows, action) %}
-<div class="scroll">
-<table>
-  <thead><tr><th>Nr</th><th>Rodzaj</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th class="num">Ważenie 1</th><th>Od</th><th></th></tr></thead>
-  <tbody>
+{% from "ui.html" import grain, plate, status_tag %}
+{% block heading %}Ważenia{% endblock %}
+{% macro lane(title, rows, action) %}
+<section class="lane">
+  <h2>{{ title }} ({{ rows | length }})</h2>
+  <ul class="plain">
   {% for w in rows %}
-  <tr>
-    <td>{{ w.id }}</td>
-    <td>{{ directions[w.direction] }}</td>
-    <td>{{ w.vehicle }}</td>
-    <td>{{ w.partner }}</td>
-    <td>{{ w.commodity }}</td>
-    <td class="num">{{ w.first_kg | kg }}</td>
-    <td>{{ w.first_at | time }}</td>
-    <td><a href="/wazenia/{{ w.id }}">{{ action }}</a></td>
-  </tr>
+  <li class="ticket-card">
+    <div class="row">{{ plate(w.vehicle) }}<small>{{ directions[w.direction] }}, nr {{ w.id }}</small></div>
+    <p>{{ w.partner }}<br>{{ grain(w.commodity_id, w.commodity) }}</p>
+    <div class="row"><span class="kg">{{ w.first_kg | kg }}</span><small>od {{ w.first_at | time }}</small></div>
+    <a class="button" href="/wazenia/{{ w.id }}">{{ action }}<span class="hidden">, {{ w.vehicle }}</span></a>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
-</div>
+  </ul>
+</section>
 {% endmacro %}
+{% block content %}
+{% if not older %}
 {% set exam = open | selectattr("stage", "equalto", "badanie") | list %}
 {% set back = open | selectattr("stage", "equalto", "powrot") | list %}
 {% set second = open | selectattr("stage", "equalto", "wazenie2") | list %}
-{% if exam %}
-<h2>Czekają na badanie ({{ exam | length }})</h2>
-{{ open_table(exam, "Badanie") }}
-{% endif %}
+{% if exam or gassing or back or second %}
+<div class="lanes">
+{% if exam %}{{ lane("Czekają na badanie", exam, "Wpisz badanie") }}{% endif %}
 {% if gassing %}
-<h2>Gazowanie ({{ gassing | length }})</h2>
-<div class="scroll">
-<table>
-  <thead><tr><th>Nr</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th>Początek</th><th>Planowany koniec</th><th>Odpowiada</th><th></th></tr></thead>
-  <tbody>
+<section class="lane">
+  <h2>Gazowanie ({{ gassing | length }})</h2>
+  <ul class="plain">
   {% for g in gassing %}
-  <tr>
-    <td>{{ g.id }}</td>
-    <td>{{ g.vehicle }}</td>
-    <td>{{ g.partner }}</td>
-    <td>{{ g.commodity }}</td>
-    <td>{{ g.started_at | time if g.started_at else "Nie rozpoczęto" }}</td>
-    <td>{% if g.planned_end %}{{ g.planned_end | time }}{% if g.planned_end <= now %} <strong>(minął)</strong>{% endif %}{% endif %}</td>
-    <td>{{ g.responsible or "" }}</td>
-    <td><a href="/wazenia/{{ g.id }}">{{ "Koniec" if g.started_at else "Rozpocznij" }}</a></td>
-  </tr>
+  <li class="ticket-card">
+    <div class="row">{{ plate(g.vehicle) }}<small>nr {{ g.id }}</small></div>
+    <p>{{ g.partner }}<br>{{ grain(g.commodity_id, g.commodity) }}</p>
+    {% if g.started_at %}
+    <p>Planowany koniec: {{ g.planned_end | time }}{% if g.planned_end <= now %} <strong class="bad">(minął)</strong>{% endif %}<br>
+    <small>od {{ g.started_at | time }}, odpowiada {{ g.responsible }}</small></p>
+    {% else %}
+    <p>Nie rozpoczęto</p>
+    {% endif %}
+    <a class="button" href="/wazenia/{{ g.id }}">{{ "Zakończ gazowanie" if g.started_at else "Rozpocznij gazowanie" }}<span class="hidden">, {{ g.vehicle }}</span></a>
+  </li>
   {% endfor %}
-  </tbody>
-</table>
+  </ul>
+</section>
+{% endif %}
+{% if back %}{{ lane("Po gazowaniu, wracają na wagę", back, "Wpisz ważenie 1") }}{% endif %}
+{% if second %}{{ lane("Czekają na ważenie 2", second, "Wpisz ważenie 2") }}{% endif %}
 </div>
+{% else %}
+<div class="empty"><p>Żaden pojazd nie czeka. Gdy pojazd wjedzie na wagę, wybierz „Nowe przyjęcie” albo „Nowe wydanie”.</p></div>
 {% endif %}
-{% if back %}
-<h2>Po gazowaniu, wracają na wagę ({{ back | length }})</h2>
-{{ open_table(back, "Ważenie 1") }}
-{% endif %}
-<h2>Czekają na ważenie 2{% if second %} ({{ second | length }}){% endif %}</h2>
-{% if second %}{{ open_table(second, "Ważenie 2") }}{% else %}<p>Żaden pojazd nie czeka.</p>{% endif %}
 {% endif %}
 <h2>Zakończone</h2>
 {% if rows %}
@@ -72,14 +60,14 @@
   {% for w in rows %}
   <tr class="{{ '' if w.status == 'zamkniete' else 'off' }}">
     <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
-    <td>{{ (w.second_at or w.end_at) | time }}</td>
+    <td class="keep">{{ (w.second_at or w.end_at) | time }}</td>
     <td>{{ directions[w.direction] }}</td>
-    <td>{{ w.vehicle }}</td>
+    <td>{{ plate(w.vehicle) }}</td>
     <td>{{ w.partner }}</td>
-    <td>{{ w.commodity }}</td>
-    <td>{% if w.bin %}{{ w.section }} / {{ w.bin }}{% endif %}</td>
-    <td class="num">{% if w.net_kg %}{{ w.net_kg | kg }}{% endif %}</td>
-    <td>{{ statuses[w.status] }}</td>
+    <td>{{ grain(w.commodity_id, w.commodity) }}</td>
+    <td class="keep">{% if w.bin %}{{ w.section }} / {{ w.bin }}{% endif %}</td>
+    <td class="num">{% if w.net_kg %}<strong>{{ w.net_kg | kg }}</strong>{% endif %}</td>
+    <td>{{ status_tag(w.status, statuses[w.status]) }}</td>
   </tr>
   {% endfor %}
   </tbody>
@@ -87,7 +75,7 @@
 </div>
 {% if more %}<p><a href="/wazenia?przed={{ more }}">Starsze ważenia</a></p>{% endif %}
 {% else %}
-<p>Brak zakończonych ważeń.</p>
+<p class="muted">Brak zakończonych ważeń.</p>
 {% endif %}
 {% if older %}<p><a href="/wazenia">Wróć do najnowszych</a></p>{% endif %}
 {% endblock %}

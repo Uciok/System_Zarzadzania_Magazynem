@@ -75,7 +75,7 @@ def add(request: Request, data=Depends(form_data), user=Depends(auth.admin_user)
         contract_id = contracts.add(conn, user["id"], data)
     except UserError as error:
         return page(request, "contract_new.html", 400, user=user, f=data, used=False, error=str(error), **choices(conn))
-    return go(f"/kontrakty/{contract_id}?ok=zapisano")
+    return go(f"/kontrakty/{contract_id}?ok=kontrakt_nowy")
 
 
 @private.get("/kontrakty/{contract_id:int}", response_class=HTMLResponse)
@@ -92,7 +92,7 @@ def update(
         contracts.update(conn, user["id"], contract_id, data)
     except UserError as error:
         return detail_view(request, conn, user, contract_id, 400, f=data, error=str(error))
-    return go(f"/kontrakty/{contract_id}?ok=zapisano")
+    return go(f"/kontrakty/{contract_id}?ok=kontrakt_zmieniony")
 
 
 @admin.post("/kontrakty/{contract_id:int}/otwarty", response_class=HTMLResponse)

@@ -10,7 +10,7 @@ Gotowe:
 - praca na kilku komputerach w sieci lokalnej,
 - sekcje magazynu, pola i gatunki zboża,
 - stan w kilogramach: ruchy, przesunięcia, korekty,
-- kontrahenci: dostawcy i odbiorcy,
+- kontrahenci: dostawcy, odbiorcy albo jedno i drugie; przy próbie dodania istniejącego podpowiedź,
 - ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza),
 - badanie zboża, odmowa przyjęcia, gazowanie i zwrot,
 - kontrakty zakupu i sprzedaży z realizacją,
@@ -86,5 +86,5 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/contracts.py`, `app/contract_pages.py` | kontrakty i ich strony |
 | `app/settlements.py`, `app/settlement_pages.py` | rozliczenia, płatności i ich strony |
 | `app/documents.py`, `app/document_pages.py` | dokumenty, dane firmy i ich strony |
-| `app/templates`, `app/static` | szablony stron i wygląd |
+| `app/templates`, `app/static` | szablony stron i wygląd (wspólne znaki: `ui.html`, kolory i pismo: `style.css`) |
 | `tests` | testy automatyczne |

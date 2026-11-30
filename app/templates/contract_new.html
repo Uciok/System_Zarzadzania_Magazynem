@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Nowy kontrakt{% endblock %}
+{% block back %}<a class="back" href="/kontrakty">Wszystkie kontrakty</a>{% endblock %}
 {% block content %}
-<h1>Nowy kontrakt</h1>
-{% if partners %}{% include "contract_form.html" %}{% else %}<p>Nie ma kontrahentów. <a href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>{% endif %}
+{% if partners %}{% include "contract_form.html" %}{% else %}<div class="empty"><p>Nie ma kontrahentów. Dodaj pierwszego, żeby zawrzeć kontrakt.</p><p><a class="button" href="/kontrahenci/nowy">Dodaj kontrahenta</a></p></div>{% endif %}
 {% endblock %}

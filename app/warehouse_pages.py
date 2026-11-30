@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
-from . import auth, db, stock, warehouse
+from . import auth, db, stock, warehouse, weighings
 from .errors import UserError
 from .web import go, page
 
@@ -21,7 +21,7 @@ def _optional_id(value: str) -> int | None:
 def warehouse_view(request, conn, user, status=200, **context):
     return page(
         request, "warehouse.html", status, user=user, sections=warehouse.sections(conn), totals=stock.totals(conn),
-        commodities=warehouse.commodities(conn, only_active=True), **context,
+        commodities=warehouse.commodities(conn, only_active=True), open=weighings.open_list(conn), **context,
     )
 
 
@@ -48,7 +48,7 @@ def add_commodity(
         warehouse.save_commodity(conn, name, max_moisture)
     except UserError as error:
         return commodities_view(request, conn, user, 400, error=str(error), new_name=name, new_limit=max_moisture)
-    return go("/gatunki?ok=zapisano")
+    return go("/gatunki?ok=gatunek")
 
 
 @admin.post("/gatunki/{commodity_id}", response_class=HTMLResponse)
@@ -84,7 +84,7 @@ def add_bin(
         warehouse.add_bin(conn, section_id, name, _optional_id(commodity_id))
     except UserError as error:
         return warehouse_view(request, conn, user, 400, error=str(error))
-    return go("/?ok=zapisano")
+    return go("/?ok=pole")
 
 
 @admin.post("/pola/{bin_id}", response_class=HTMLResponse)

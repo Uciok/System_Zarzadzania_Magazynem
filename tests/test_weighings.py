@@ -15,7 +15,7 @@ from test_warehouse import add_bin, row_id, switch
 def ready(server, bins):  # noqa: F811
     """Magazyn z polami, dostawcą i odbiorcą."""
     add_partner(server, "Rolnik Testowy")
-    add_partner(server, "Młyn Testowy", is_supplier="", is_recipient="true")
+    add_partner(server, "Młyn Testowy", role="odbiorca")
     return bins
 
 
@@ -61,7 +61,7 @@ def test_intake_and_issue(server, conn, ready):  # noqa: F811
     assert kg(conn, ready["A"]) == 14500
     html = server.get("/ruchy").text
     assert "Przyjęcie" in html and "Wydanie" in html and f"Ważenie {n}" in html
-    assert [tuple(r) for r in stock.totals(conn)] == [("Żyto", 14500)]
+    assert [(r["name"], r["kg"]) for r in stock.totals(conn)] == [("Żyto", 14500)]
 
 
 def test_issue_never_below_zero(server, conn, ready):  # noqa: F811

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate %}
 {% macro commodity_select(selected=None, selected_name=None) %}
 <label>Gatunek
   <select name="commodity_id">
@@ -12,63 +13,81 @@
   </select>
 </label>
 {% endmacro %}
+{% set next_step = {"badanie": "czeka na badanie", "gazowanie": "gazowanie", "powrot": "wraca na wagę", "wazenie2": "czeka na ważenie 2"} %}
+{% block heading %}Magazyn{% endblock %}
 {% block content %}
-<h1>Magazyn</h1>
 {% if totals %}
-<dl class="totals">
-  {% for t in totals %}<div><dt>{{ t.name }}</dt><dd>{{ t.kg | kg }}</dd></div>{% endfor %}
-</dl>
+<section class="store" aria-label="Zapas zboża">
+  <div class="strip" aria-hidden="true">{% for t in totals %}<span class="{{ shade(t.id) }}" style="flex-grow: {{ t.kg }}"></span>{% endfor %}</div>
+  <dl class="totals">
+    <div><dt>Razem</dt><dd>{{ totals | sum(attribute="kg") | kg }}</dd></div>
+    {% for t in totals %}<div><dt>{{ grain(t.id, t.name) }}</dt><dd>{{ t.kg | kg }}</dd></div>{% endfor %}
+  </dl>
+</section>
 {% endif %}
-<div class="sections">
+<div class="plan">
+<div class="building">
+<div class="room office"><h2>S</h2><p class="muted">Biuro</p></div>
 {% for s in sections %}
-<section class="card" aria-labelledby="s{{ s.id }}">
+<section class="room{{ ' slabs' if s.code == 'H2B' }}" aria-labelledby="s{{ s.id }}">
+  <span class="gate front"></span>{% if s.code != "H2A" %}<span class="gate rear"></span>{% endif %}
   <h2 id="s{{ s.id }}">{{ s.code }}</h2>
   <p class="muted">{{ s.description }}</p>
-  {% if s.bins %}
-  <ul class="bins">
-    {% for b in s.bins %}
-    <li class="{{ '' if b.active else 'off' }}">
+  {% for b in s.bins %}
+  <article class="bin{{ ' off' if not b.active else (' full ' ~ shade(b.commodity_id) if b.kg else '') }}">
+    <div class="top">
       <strong>{{ b.name }}</strong>
       <span>{{ "Wyłączone" if not b.active else (b.commodity or "Bez gatunku") }}</span>
-      {% if b.active %}
-      <div class="stock">{{ b.kg | kg }}</div>
-      <div class="links">
-        {% if b.kg %}<a href="/pola/{{ b.id }}/przesuniecie">Przesuń</a>{% endif %}
-        {% if user.is_admin and b.commodity_id %}<a href="/pola/{{ b.id }}/korekta">Korekta</a>{% endif %}
-        <a href="/ruchy?pole={{ b.id }}">Historia</a>
-      </div>
-      {% endif %}
-      {% if user.is_admin %}
-      <details>
-        <summary>Zmień</summary>
-        <form method="post" action="/pola/{{ b.id }}">
-          <label>Nazwa <input name="name" value="{{ b.name }}" maxlength="40" required></label>
-          {{ commodity_select(b.commodity_id, b.commodity) }}
-          <button class="small">Zapisz</button>
-        </form>
-        <form method="post" action="/pola/{{ b.id }}/aktywne">
-          <input type="hidden" name="active" value="{{ 'false' if b.active else 'true' }}">
-          <button class="small">{{ "Wyłącz pole" if b.active else "Włącz pole" }}</button>
-        </form>
-      </details>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
+    </div>
+    {% if b.active %}
+    <div class="kg">{{ b.kg | kg }}</div>
+    <div class="links">
+      {% if b.kg %}<a href="/pola/{{ b.id }}/przesuniecie">Przesuń</a>{% endif %}
+      {% if user.is_admin and b.commodity_id %}<a href="/pola/{{ b.id }}/korekta">Korekta</a>{% endif %}
+      <a href="/ruchy?pole={{ b.id }}">Historia</a>
+    </div>
+    {% endif %}
+    {% if user.is_admin %}
+    <details>
+      <summary>Zmień</summary>
+      <form method="post" action="/pola/{{ b.id }}">
+        <label>Nazwa <input name="name" value="{{ b.name }}" maxlength="40" required></label>
+        {{ commodity_select(b.commodity_id, b.commodity) }}
+        <button class="small">Zapisz</button>
+      </form>
+      <form method="post" action="/pola/{{ b.id }}/aktywne">
+        <input type="hidden" name="active" value="{{ 'false' if b.active else 'true' }}">
+        <button class="small">{{ "Wyłącz pole" if b.active else "Włącz pole" }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </article>
   {% else %}
-  <p>Brak pól.</p>
-  {% endif %}
+  <p>Brak pól w tej sekcji.</p>
+  {% endfor %}
   {% if user.is_admin %}
   <details>
     <summary>Dodaj pole</summary>
     <form method="post" action="/sekcje/{{ s.id }}/pola">
       <label>Nazwa <input name="name" placeholder="np. {{ s.code }}-1" maxlength="40" required></label>
       {{ commodity_select() }}
-      <button>Dodaj pole</button>
+      <button class="small">Dodaj pole</button>
     </form>
   </details>
   {% endif %}
 </section>
 {% endfor %}
+</div>
+<div class="yard">
+  <section class="bridge" aria-labelledby="waga">
+    <h2 id="waga">Waga</h2>
+    {% for w in open[:6] %}
+    <div class="ticket"><a class="plate" href="/wazenia/{{ w.id }}">{{ w.vehicle }}</a><span>{{ next_step[w.stage] }}</span></div>
+    {% else %}
+    <p class="muted">Żaden pojazd nie czeka.</p>
+    {% endfor %}
+    {% if open | length > 6 %}<a href="/wazenia">Pokaż wszystkie ({{ open | length }})</a>{% endif %}
+  </section>
+</div>
 </div>
 {% endblock %}
