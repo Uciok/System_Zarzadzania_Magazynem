@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kontrakty</h1>
+{% if user.is_admin %}<p><a class="button" href="/kontrakty/nowy">Nowy kontrakt</a></p>{% endif %}
+<form class="filters" method="get">
+  <label>Rodzaj
+    <select name="rodzaj">
+      <option value="">Wszystkie</option>
+      {% for key, name in kinds.items() %}<option value="{{ key }}" {{ "selected" if kind == key }}>{{ name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label class="check"><input type="checkbox" name="wszystkie" value="true" {{ "checked" if all }}> Także zakończone</label>
+  <button class="small">Pokaż</button>
+</form>
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Numer</th><th>Rodzaj</th><th>Kontrahent</th><th>Gatunek</th><th class="num">Ilość</th><th class="num">Zrealizowano</th><th class="num">Zostało</th><th>Termin</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for k in rows %}
+  <tr class="{{ '' if k.is_open else 'off' }}">
+    <td><a href="/kontrakty/{{ k.id }}">{{ k.number }}</a></td>
+    <td>{{ kinds[k.kind] }}</td>
+    <td>{{ k.partner }}</td>
+    <td>{{ k.commodity }}</td>
+    <td class="num">{{ k.quantity_kg | kg }}</td>
+    <td class="num">{{ k.done_kg | kg }} ({{ k.done_kg * 100 // k.quantity_kg }}%)</td>
+    <td class="num">{% if k.left_kg < 0 %}<strong class="bad">przekroczono o {{ k.left_kg | abs | kg }}</strong>{% else %}{{ k.left_kg | kg }}{% endif %}</td>
+    <td>{{ k.deadline | date }}{% if k.is_open and k.deadline < today and k.left_kg > 0 %} <strong class="bad">minął</strong>{% endif %}</td>
+    <td>{{ "Otwarty" if k.is_open else "Zakończony" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Brak kontraktów.</p>
+{% endif %}
+{% endblock %}

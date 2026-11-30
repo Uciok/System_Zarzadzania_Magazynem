@@ -2,7 +2,7 @@
 import sqlite3
 import time
 
-from . import stock, warehouse
+from . import contracts, stock, warehouse
 from .db import transaction
 from .errors import UserError
 
@@ -21,10 +21,11 @@ MAX_VEHICLE_KG = 100_000
 PAGE = 50
 
 QUERY = """
-    SELECT w.*, p.name AS partner, c.name AS commodity, b.name AS bin, s.code AS section,
+    SELECT w.*, p.name AS partner, c.name AS commodity, k.number AS contract, b.name AS bin, s.code AS section,
            u0.name AS initial_user, u1.name AS first_user, u2.name AS second_user, u3.name AS end_user
     FROM weighings w JOIN partners p ON p.id = w.partner_id JOIN commodities c ON c.id = w.commodity_id
     JOIN users u1 ON u1.id = w.first_user_id
+    LEFT JOIN contracts k ON k.id = w.contract_id
     LEFT JOIN users u0 ON u0.id = w.initial_user_id
     LEFT JOIN users u2 ON u2.id = w.second_user_id LEFT JOIN users u3 ON u3.id = w.end_user_id
     LEFT JOIN bins b ON b.id = w.bin_id LEFT JOIN sections s ON s.id = b.section_id
@@ -108,12 +109,15 @@ def start(conn, user_id: int, direction: str, data: dict) -> int:
         commodity = conn.execute("SELECT * FROM commodities WHERE id = ?", (data["commodity_id"],)).fetchone()
         if commodity is None or not commodity["active"]:
             raise UserError("Wybierz gatunek.")
+        contract_id = contracts.check_for_weighing(
+            conn, data["contract_id"], direction, partner["id"], commodity["id"]
+        )
         try:
             return conn.execute(
                 "INSERT INTO weighings (form_key, direction, stage, partner_id, commodity_id, vehicle, vehicle_key, driver,"
-                " notes, first_kg, first_at, first_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " notes, first_kg, first_at, first_user_id, contract_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (data["form_key"], direction, "badanie" if direction == "przyjecie" else "wazenie2", partner["id"], commodity["id"], vehicle, vehicle_key, driver, notes,
-                 first_kg, int(time.time()), user_id),
+                 first_kg, int(time.time()), user_id, contract_id),
             ).lastrowid
         except sqlite3.IntegrityError:
             raise UserError("Ten pojazd ma już otwarte ważenie.")
@@ -149,6 +153,18 @@ def finish(conn, user_id: int, weighing_id: int, second_kg: str, bin_id: int, fo
             " bin_id = ?, operation_id = ? WHERE id = ?",
             (second, int(time.time()), user_id, net, target["id"], operation_id, weighing_id),
         )
+
+
+def set_contract(conn, weighing_id: int, contract_id: str) -> None:
+    """Zmienia kontrakt otwartego ważenia. Pusta wartość oznacza ważenie bez kontraktu."""
+    with transaction(conn):
+        row = get(conn, weighing_id)
+        if row["status"] != "otwarte":
+            raise UserError("Kontrakt można zmienić tylko w otwartym ważeniu.")
+        new = contracts.check_for_weighing(
+            conn, contract_id, row["direction"], row["partner_id"], row["commodity_id"]
+        )
+        conn.execute("UPDATE weighings SET contract_id = ? WHERE id = ?", (new, weighing_id))
 
 
 def cancel(conn, user_id: int, weighing_id: int, reason: str) -> None:

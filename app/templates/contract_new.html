@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Nowy kontrakt</h1>
+{% if partners %}{% include "contract_form.html" %}{% else %}<p>Nie ma kontrahentów. <a href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>{% endif %}
+{% endblock %}

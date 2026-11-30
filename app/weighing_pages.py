@@ -4,7 +4,7 @@ import time
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
-from . import auth, db, intake, warehouse, weighings
+from . import auth, contracts, db, intake, warehouse, weighings
 from .errors import UserError
 from .web import go, page
 
@@ -21,6 +21,7 @@ def new_view(request, conn, user, direction, status=200, **context):
     return page(
         request, "weighing_new.html", status, user=user, direction=direction, title=weighings.DIRECTIONS[direction],
         label=weighings.LABELS[direction][0], partners=weighings.partners_for(conn, direction),
+        contracts=contracts.for_weighing(conn, direction),
         commodities=warehouse.commodities(conn, only_active=True), form_key=secrets.token_hex(16), **context,
     )
 
@@ -36,6 +37,8 @@ def detail_view(request, conn, user, weighing_id, status=200, **context):
         request, "weighing.html", status, user=user, w=row, title=weighings.DIRECTIONS[row["direction"]],
         labels=weighings.LABELS[row["direction"]], statuses=weighings.STATUSES,
         bins=weighings.bins_for(conn, row) if row["status"] == "otwarte" else [],
+        contract=contracts.get(conn, row["contract_id"]) if row["contract_id"] else None,
+        contracts=contracts.for_weighing(conn, row["direction"], row) if row["status"] == "otwarte" else [],
         exams=intake.exams(conn, weighing_id), results=intake.RESULTS, gassing=gassing, now=int(time.time()),
         limit=conn.execute("SELECT max_moisture FROM commodities WHERE id = ?", (row["commodity_id"],)).fetchone()[0],
         people=conn.execute("SELECT id, name FROM users WHERE active = 1 ORDER BY name").fetchall() if in_gassing else [],
@@ -66,13 +69,13 @@ def new_page(request: Request, direction: str, user=Depends(auth.current_user), 
 def start(  # wydanie wraca na listę, a przyjęcie przechodzi do badania
     request: Request, direction: str, partner_id: str = Form(""), commodity_id: str = Form(""),
     vehicle: str = Form(""), driver: str = Form(""), notes: str = Form(""), first_kg: str = Form(""),
-    form_key: str = Form(""), user=Depends(auth.current_user), conn=Depends(db.get_db),
+    contract_id: str = Form(""), form_key: str = Form(""), user=Depends(auth.current_user), conn=Depends(db.get_db),
 ):
     if direction not in weighings.DIRECTIONS:
         return missing(request, user, "Nie ma takiego rodzaju ważenia.")
     data = dict(
         partner_id=partner_id, commodity_id=commodity_id, vehicle=vehicle, driver=driver, notes=notes,
-        first_kg=first_kg, form_key=form_key,
+        first_kg=first_kg, form_key=form_key, contract_id=contract_id,
     )
     try:
         weighing_id = weighings.start(conn, user["id"], direction, data)
@@ -97,6 +100,18 @@ def finish(
         weighings.finish(conn, user["id"], weighing_id, second_kg, bin_id, form_key)
     except UserError as error:
         return detail_view(request, conn, user, weighing_id, 400, error=str(error), second_kg=second_kg, bin_id=bin_id)
+    return go(f"/wazenia/{weighing_id}?ok=zapisano")
+
+
+@private.post("/wazenia/{weighing_id}/kontrakt", response_class=HTMLResponse)
+def set_contract(
+    request: Request, weighing_id: int, contract_id: str = Form(""),
+    user=Depends(auth.current_user), conn=Depends(db.get_db),
+):
+    try:
+        weighings.set_contract(conn, weighing_id, contract_id)
+    except UserError as error:
+        return detail_view(request, conn, user, weighing_id, 400, error=str(error))
     return go(f"/wazenia/{weighing_id}?ok=zapisano")
 
 

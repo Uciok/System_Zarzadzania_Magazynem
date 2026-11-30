@@ -129,6 +129,7 @@ CREATE TABLE IF NOT EXISTS weighings (
     net_kg         INTEGER CHECK (net_kg > 0),
     bin_id         INTEGER REFERENCES bins(id),
     operation_id   INTEGER UNIQUE REFERENCES operations(id),
+    contract_id    INTEGER REFERENCES contracts(id),
     end_reason     TEXT NOT NULL DEFAULT '',
     end_at         INTEGER,
     end_user_id    INTEGER REFERENCES users(id),
@@ -202,6 +203,55 @@ CREATE TRIGGER IF NOT EXISTS intake_needs_good_exam BEFORE UPDATE ON weighings
 WHEN NEW.status = 'zamkniete' AND OLD.status = 'otwarte' AND NEW.direction = 'przyjecie'
  AND COALESCE((SELECT result FROM exams WHERE weighing_id = NEW.id ORDER BY nr DESC LIMIT 1), '') <> 'ok'
 BEGIN SELECT RAISE(ABORT, 'brak dobrego wyniku badania'); END;
+
+CREATE TABLE IF NOT EXISTS contracts (
+    id           INTEGER PRIMARY KEY,
+    number       TEXT NOT NULL,
+    number_key   TEXT NOT NULL UNIQUE,
+    kind         TEXT NOT NULL CHECK (kind IN ('zakup', 'sprzedaz')),
+    partner_id   INTEGER NOT NULL REFERENCES partners(id),
+    commodity_id INTEGER NOT NULL REFERENCES commodities(id),
+    quantity_kg  INTEGER NOT NULL CHECK (typeof(quantity_kg) = 'integer' AND quantity_kg > 0),
+    price        INTEGER NOT NULL CHECK (typeof(price) = 'integer' AND price > 0),  -- grosze za tonę netto
+    deadline     TEXT NOT NULL,  -- RRRR-MM-DD
+    notes        TEXT NOT NULL DEFAULT '',
+    is_open      INTEGER NOT NULL DEFAULT 1 CHECK (is_open IN (0, 1)),
+    created_at   INTEGER NOT NULL,
+    created_by   INTEGER NOT NULL REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS contract_changes (
+    id          INTEGER PRIMARY KEY,
+    contract_id INTEGER NOT NULL REFERENCES contracts(id),
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    created_at  INTEGER NOT NULL,
+    description TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS weighings_contract ON weighings (contract_id);
+CREATE TRIGGER IF NOT EXISTS contract_matches_new_weighing BEFORE INSERT ON weighings
+WHEN NEW.contract_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM contracts WHERE id = NEW.contract_id AND partner_id = NEW.partner_id
+    AND commodity_id = NEW.commodity_id
+    AND kind = CASE NEW.direction WHEN 'przyjecie' THEN 'zakup' ELSE 'sprzedaz' END)
+BEGIN SELECT RAISE(ABORT, 'kontrakt nie pasuje do ważenia'); END;
+CREATE TRIGGER IF NOT EXISTS contract_matches_weighing BEFORE UPDATE OF contract_id ON weighings
+WHEN NEW.contract_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM contracts WHERE id = NEW.contract_id AND partner_id = NEW.partner_id
+    AND commodity_id = NEW.commodity_id
+    AND kind = CASE NEW.direction WHEN 'przyjecie' THEN 'zakup' ELSE 'sprzedaz' END)
+BEGIN SELECT RAISE(ABORT, 'kontrakt nie pasuje do ważenia'); END;
+CREATE TRIGGER IF NOT EXISTS weighing_contract_is_final BEFORE UPDATE OF contract_id ON weighings
+WHEN OLD.status <> 'otwarte' AND NEW.contract_id IS NOT OLD.contract_id
+BEGIN SELECT RAISE(ABORT, 'kontraktu zakończonego ważenia się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS used_contract_is_locked BEFORE UPDATE ON contracts
+WHEN (NEW.kind <> OLD.kind OR NEW.partner_id <> OLD.partner_id OR NEW.commodity_id <> OLD.commodity_id)
+ AND EXISTS (SELECT 1 FROM weighings WHERE contract_id = OLD.id)
+BEGIN SELECT RAISE(ABORT, 'kontrakt ma już ważenia'); END;
+CREATE TRIGGER IF NOT EXISTS contracts_no_delete BEFORE DELETE ON contracts
+BEGIN SELECT RAISE(ABORT, 'kontraktów się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS contract_changes_no_update BEFORE UPDATE ON contract_changes
+BEGIN SELECT RAISE(ABORT, 'historii się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS contract_changes_no_delete BEFORE DELETE ON contract_changes
+BEGIN SELECT RAISE(ABORT, 'historii się nie usuwa'); END;
 """
 
 SECTIONS = [
@@ -247,6 +297,8 @@ def _build(conn) -> None:
                                      ELSE 'wazenie2' END FROM weighings_old;
             DROP TABLE weighings_old;
         """
+    elif old and "contract_id" not in old:
+        before += "ALTER TABLE weighings ADD COLUMN contract_id INTEGER REFERENCES contracts(id);"
     try:
         conn.executescript(f"BEGIN IMMEDIATE; {before} {SCHEMA} {after} COMMIT;")
     except BaseException:

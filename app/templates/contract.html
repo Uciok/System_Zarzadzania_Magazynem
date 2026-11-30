@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kontrakt {{ k.number }}</h1>
+<dl class="facts">
+  <div><dt>Stan</dt><dd>{{ "Otwarty" if k.is_open else "Zakończony" }}</dd></div>
+  <div><dt>Rodzaj</dt><dd>{{ kinds[k.kind] }}</dd></div>
+  <div><dt>{{ "Dostawca" if k.kind == "zakup" else "Odbiorca" }}</dt><dd>{{ k.partner }}</dd></div>
+  <div><dt>Gatunek</dt><dd>{{ k.commodity }}</dd></div>
+  <div><dt>Cena za tonę netto</dt><dd>{{ k.price | money }}</dd></div>
+  <div><dt>Termin</dt><dd>{{ k.deadline | date }}{% if k.is_open and k.deadline < today and k.left_kg > 0 %} <strong class="bad">minął</strong>{% endif %}</dd></div>
+  <div><dt>Ilość</dt><dd>{{ k.quantity_kg | kg }}</dd></div>
+  <div><dt>Zrealizowano</dt><dd><progress max="{{ k.quantity_kg }}" value="{{ k.done_kg }}"></progress> <strong>{{ k.done_kg | kg }}</strong> ({{ k.done_kg * 100 // k.quantity_kg }}%)</dd></div>
+  <div><dt>Zostało</dt><dd>{% if k.left_kg < 0 %}<strong class="bad">przekroczono o {{ k.left_kg | abs | kg }}</strong>{% else %}{{ k.left_kg | kg }}{% endif %}</dd></div>
+  {% if k.open_count %}<div><dt>W trakcie ważenia</dt><dd>{{ k.open_count }}</dd></div>{% endif %}
+  {% if k.notes %}<div><dt>Uwagi</dt><dd>{{ k.notes }}</dd></div>{% endif %}
+</dl>
+<h2>Ważenia</h2>
+{% if weighings %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Nr</th><th>Data</th><th>Pojazd</th><th class="num">Netto</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for w in weighings %}
+  <tr class="{{ '' if w.status in ('zamkniete', 'otwarte') else 'off' }}">
+    <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
+    <td>{{ (w.second_at or w.first_at) | time }}</td>
+    <td>{{ w.vehicle }}</td>
+    <td class="num">{% if w.net_kg %}{{ w.net_kg | kg }}{% endif %}</td>
+    <td>{{ statuses[w.status] }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Brak ważeń.</p>
+{% endif %}
+{% if user.is_admin %}
+<details class="after" {{ "open" if error }}>
+  <summary>Zmień kontrakt</summary>
+  {% include "contract_form.html" %}
+</details>
+<form method="post" action="/kontrakty/{{ k.id }}/otwarty" class="after">
+  <input type="hidden" name="is_open" value="{{ 'false' if k.is_open else 'true' }}">
+  <button class="small">{{ "Zakończ kontrakt" if k.is_open else "Otwórz ponownie" }}</button>
+</form>
+{% endif %}
+{% if changes %}
+<h2>Historia zmian</h2>
+<ul>{% for h in changes %}<li>{{ h.created_at | time }}, {{ h.user }}: {{ h.description }}</li>{% endfor %}</ul>
+{% endif %}
+<p class="after"><a href="/kontrakty">Wszystkie kontrakty</a></p>
+{% endblock %}

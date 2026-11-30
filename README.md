@@ -12,11 +12,12 @@ Gotowe:
 - stan w kilogramach: ruchy, przesunięcia, korekty,
 - kontrahenci: dostawcy i odbiorcy,
 - ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza),
-- badanie zboża, odmowa przyjęcia, gazowanie i zwrot.
+- badanie zboża, odmowa przyjęcia, gazowanie i zwrot,
+- kontrakty zakupu i sprzedaży z realizacją.
 
 W planie:
 
-- kontrakty i rozliczenia,
+- rozliczenia,
 - dokumenty do druku: kwit wagowy, PZ, WZ,
 - MCP do odczytu danych.
 
@@ -82,5 +83,6 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/partners.py`, `app/partner_pages.py` | kontrahenci i ich strony |
 | `app/weighings.py`, `app/weighing_pages.py` | ważenia i ich strony |
 | `app/intake.py` | badanie, gazowanie, zwrot |
+| `app/contracts.py`, `app/contract_pages.py` | kontrakty i ich strony |
 | `app/templates`, `app/static` | szablony stron i wygląd |
 | `tests` | testy automatyczne |

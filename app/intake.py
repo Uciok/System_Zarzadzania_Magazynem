@@ -1,14 +1,13 @@
 """Badanie zboża na wadze, odmowa, gazowanie na pojeździe i zwrot."""
-import re
 import time
 from datetime import datetime, timedelta
 
 from . import stock, warehouse, weighings
 from .db import transaction
 from .errors import UserError
+from .money import parse_money
 
 RESULTS = {"ok": "Dobre", "odmowa": "Odmowa przyjęcia", "gazowanie": "Do gazowania", "zwrot": "Zwrot do dostawcy"}
-MAX_FEE = 10_000_000  # 100 000 zł w groszach
 
 
 def exams(conn, weighing_id: int):
@@ -35,16 +34,6 @@ def gassing_list(conn):
         " LEFT JOIN users u ON u.id = f.responsible_id"
         " WHERE w.status = 'otwarte' AND w.stage = 'gazowanie' ORDER BY f.planned_end"
     ).fetchall()
-
-
-def parse_money(text: str) -> int:
-    match = re.fullmatch(r"([0-9]{1,9})(?:[.,]([0-9]{1,2}))?", "".join(text.split()).removesuffix("zł"))
-    if not match:
-        raise UserError("Wpisz kwotę w złotych, np. 250 albo 250,50.")
-    grosze = int(match[1]) * 100 + int((match[2] or "").ljust(2, "0"))
-    if grosze > MAX_FEE:
-        raise UserError("Kwota jest za duża.")
-    return grosze
 
 
 def _open(conn, weighing_id: int, stage: str, message: str):

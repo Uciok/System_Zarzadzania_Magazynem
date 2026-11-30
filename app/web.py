@@ -1,5 +1,5 @@
 """Wspólne elementy stron."""
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import Request
@@ -27,6 +27,11 @@ def format_money(grosze: int) -> str:
     return f"{grosze / 100:,.2f}".replace(",", "\u00a0").replace(".", ",") + "\u00a0zł"
 
 
+def format_date(text: str) -> str:
+    return date.fromisoformat(text).strftime("%d.%m.%Y")
+
+
+templates.env.filters["date"] = format_date
 templates.env.filters["percent"] = format_percent
 templates.env.filters["money"] = format_money
 templates.env.filters["kg"] = format_kg

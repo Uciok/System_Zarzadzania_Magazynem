@@ -14,6 +14,7 @@
   <div><dt>Stan</dt><dd>{{ statuses[w.status] }}</dd></div>
   <div><dt>{{ "Dostawca" if w.direction == "przyjecie" else "Odbiorca" }}</dt><dd>{{ w.partner }}</dd></div>
   <div><dt>Gatunek</dt><dd>{{ w.commodity }}</dd></div>
+  <div><dt>Kontrakt</dt><dd>{% if contract %}<a href="/kontrakty/{{ contract.id }}">{{ contract.number }}</a>{% if contract.left_kg < 0 %} <strong class="bad">przekroczony o {{ contract.left_kg | abs | kg }}</strong>{% else %} <small>zostało {{ contract.left_kg | kg }}</small>{% endif %}{% else %}bez kontraktu{% endif %}</dd></div>
   <div><dt>Pojazd</dt><dd>{{ w.vehicle }}{% if w.driver %}, {{ w.driver }}{% endif %}</dd></div>
   {% if w.notes %}<div><dt>Uwagi</dt><dd>{{ w.notes }}</dd></div>{% endif %}
   {% if w.initial_kg %}<div><dt>Ważenie 1 przed gazowaniem</dt><dd>{{ w.initial_kg | kg }} <small>{{ w.initial_at | time }}, {{ w.initial_user }}</small></dd></div>{% endif %}
@@ -119,6 +120,20 @@
 {% endif %}
 {% endif %}
 
+{% if w.status == "otwarte" and (contracts or contract) %}
+<details class="after">
+  <summary>Zmień kontrakt</summary>
+  <form method="post" action="/wazenia/{{ w.id }}/kontrakt" class="card">
+    <label>Kontrakt
+      <select name="contract_id">
+        <option value="">Bez kontraktu</option>
+        {% for k in contracts %}<option value="{{ k.id }}" {{ "selected" if k.id == w.contract_id }}>{{ k.number }} ({{ "zostało" if k.left_kg >= 0 else "przekroczony o" }} {{ k.left_kg | abs | kg }})</option>{% endfor %}
+      </select>
+    </label>
+    <button class="small">Zapisz</button>
+  </form>
+</details>
+{% endif %}
 {% if w.status == "otwarte" and gassing and gassing.confirmed_at %}
 <details class="after">
   <summary>Zwrot do dostawcy</summary>

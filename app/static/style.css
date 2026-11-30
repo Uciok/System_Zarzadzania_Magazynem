@@ -56,3 +56,6 @@ fieldset .check { margin-bottom: 6px; }
 .facts dd { flex: 1 1 280px; margin: 0; font-variant-numeric: tabular-nums; }
 small { color: #5c6356; }
 tr.off { color: #5c6356; }
+strong.bad { font-weight: 600; }
+progress { width: 160px; accent-color: var(--accent); vertical-align: middle; }
+.filters .check { align-self: end; margin-bottom: 24px; }

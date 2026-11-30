@@ -4,6 +4,17 @@
 {% if partners %}
 <form method="post" class="card">
   <input type="hidden" name="form_key" value="{{ form_key }}">
+  {% if contracts %}
+  <label>Kontrakt
+    <select name="contract_id">
+      <option value="">Bez kontraktu</option>
+      {% for k in contracts %}
+      <option value="{{ k.id }}" data-partner="{{ k.partner_id }}" data-commodity="{{ k.commodity_id }}" {{ "selected" if k.id | string == f.contract_id }}>{{ k.number }}: {{ k.partner }}, {{ k.commodity }}, {% if k.left_kg >= 0 %}zostało {{ k.left_kg | kg }}{% else %}przekroczony o {{ k.left_kg | abs | kg }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <script src="/static/contract.js" defer></script>
+  {% endif %}
   <label>{{ "Dostawca" if direction == "przyjecie" else "Odbiorca" }}
     <select name="partner_id" required>
       <option value="">Wybierz</option>

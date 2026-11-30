@@ -1,0 +1,35 @@
+<form method="post" class="card">
+  <label>Numer <input name="number" value="{{ f.number or '' }}" maxlength="40" autocomplete="off" required></label>
+  {% if used %}
+  <input type="hidden" name="kind" value="{{ f.kind }}">
+  <input type="hidden" name="partner_id" value="{{ f.partner_id }}">
+  <input type="hidden" name="commodity_id" value="{{ f.commodity_id }}">
+  <p class="muted">Kontrakt ma już ważenia, więc rodzaj, kontrahent i gatunek są stałe.</p>
+  {% else %}
+  <fieldset>
+    <legend>Rodzaj</legend>
+    {% for key, name in kinds.items() %}
+    <label class="check"><input type="radio" name="kind" value="{{ key }}" required {{ "checked" if f.kind == key }}> {{ name }} {{ "od dostawcy" if key == "zakup" else "odbiorcy" }}</label>
+    {% endfor %}
+  </fieldset>
+  <label>Kontrahent
+    <select name="partner_id" required>
+      <option value="">Wybierz</option>
+      {% for p in partners %}
+      <option value="{{ p.id }}" {{ "selected" if p.id | string == f.partner_id }}>{{ p.name }}{% if p.city %}, {{ p.city }}{% endif %} ({{ "dostawca i odbiorca" if p.is_supplier and p.is_recipient else ("dostawca" if p.is_supplier else "odbiorca") }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Gatunek
+    <select name="commodity_id" required>
+      <option value="">Wybierz</option>
+      {% for c in commodities %}<option value="{{ c.id }}" {{ "selected" if c.id | string == f.commodity_id }}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Ilość, kg <input name="quantity" value="{{ f.quantity or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <label>Cena, zł za tonę netto <input name="price" value="{{ f.price or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  <label>Termin <input name="deadline" type="date" value="{{ f.deadline or '' }}" required></label>
+  <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="500" autocomplete="off"></label>
+  <button>Zapisz kontrakt</button> <a class="cancel" href="/kontrakty">Anuluj</a>
+</form>

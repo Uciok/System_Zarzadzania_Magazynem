@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, db, partner_pages, stock_pages, warehouse_pages, weighing_pages
+from . import auth, contract_pages, db, partner_pages, stock_pages, warehouse_pages, weighing_pages
 from .errors import UserError
 from .web import go, page
 
@@ -203,5 +203,6 @@ def reset_password(
 for router in (
     public, private, admin, warehouse_pages.private, warehouse_pages.admin, stock_pages.private, stock_pages.admin,
     partner_pages.private, partner_pages.admin, weighing_pages.private, weighing_pages.admin,
+    contract_pages.private, contract_pages.admin,
 ):
     app.include_router(router)
