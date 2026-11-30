@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Logowanie</h1>
+<form method="post" class="card">
+  <label>Login <input name="login" value="{{ login or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <label>Hasło <input name="password" type="password" autocomplete="current-password" required></label>
+  <button>Zaloguj</button>
+</form>
+{% endblock %}

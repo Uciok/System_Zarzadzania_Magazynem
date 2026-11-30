@@ -1,0 +1,82 @@
+# System Zarządzania Magazynem
+
+Prowizoryczna aplikacja do magazynu zbożowego: stan zboża, ważenie, kontrakty, rozliczenia i dokumenty. Projekt jest w trakcie budowy i powstaje krok po kroku według [PLAN.md](PLAN.md).
+
+## Stan prac
+
+Gotowe:
+
+- logowanie i konta (administrator, pracownik),
+- praca na kilku komputerach w sieci lokalnej,
+- sekcje magazynu, pola i gatunki zboża.
+
+W planie:
+
+- stan w kilogramach: ruchy, przesunięcia, korekty,
+- kontrahenci,
+- ważenie przy przyjęciu i wydaniu,
+- badanie zboża, odmowa przyjęcia, gazowanie,
+- kontrakty i rozliczenia,
+- dokumenty do druku: kwit wagowy, PZ, WZ,
+- MCP do odczytu danych.
+
+## Technologia
+
+Python, FastAPI, SQLite i strony HTML renderowane na serwerze (Jinja2). Projekt jest rozwijany i testowany na Pythonie 3.13.
+
+## Instalacja
+
+macOS i Linux:
+
+```bash
+git clone https://github.com/Uciok/System_Zarzadzania_Magazynem.git
+cd System_Zarzadzania_Magazynem
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+W systemie Windows zamiast `.venv/bin/` użyj `.venv\Scripts\`.
+
+## Uruchomienie
+
+Dla całej sieci lokalnej:
+
+```bash
+.venv/bin/python start.py
+```
+
+Tylko na tym komputerze:
+
+```bash
+.venv/bin/python start.py --lokalnie
+```
+
+Program wypisze adresy, pod którymi działa. Na komputerze-serwerze jest to http://localhost:8000.
+
+Przy pierwszym uruchomieniu załóż konto administratora. Można to zrobić tylko na komputerze-serwerze. Pozostałe konta administrator dodaje w zakładce „Konta".
+
+## Dane
+
+Baza powstaje w `data/magazyn.db` i nie trafia do repozytorium. Inną lokalizację można wskazać zmienną `MAGAZYN_DB`. System nie robi jeszcze kopii zapasowych.
+
+## Bezpieczeństwo
+
+System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokalnej i nie wystawiaj do internetu.
+
+## Testy
+
+```bash
+.venv/bin/python -m pytest
+```
+
+## Układ plików
+
+| Ścieżka | Zawartość |
+|---|---|
+| `start.py` | uruchomienie serwera |
+| `app/main.py` | aplikacja, logowanie, konta |
+| `app/auth.py` | hasła, sesje, uprawnienia |
+| `app/db.py` | baza danych i dane początkowe |
+| `app/warehouse.py`, `app/warehouse_pages.py` | sekcje, pola, gatunki i ich strony |
+| `app/templates`, `app/static` | szablony stron i wygląd |
+| `tests` | testy automatyczne |

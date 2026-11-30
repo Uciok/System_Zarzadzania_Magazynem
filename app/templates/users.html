@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Konta</h1>
+<div class="scroll">
+<table>
+  <thead><tr><th>Login</th><th>Imię i nazwisko</th><th>Rola</th><th>Stan</th><th>Działania</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.login }}</td>
+    <td>{{ u.name }}</td>
+    <td>{{ "Administrator" if u.is_admin else "Pracownik" }}</td>
+    <td>{{ "Aktywne" if u.active else "Wyłączone" }}</td>
+    <td>
+      <form method="post" action="/konta/{{ u.id }}/aktywne">
+        <input type="hidden" name="active" value="{{ 'false' if u.active else 'true' }}">
+        <button class="small">{{ "Wyłącz" if u.active else "Włącz" }}</button>
+      </form>
+      {% if u.id != user.id %}
+      <details>
+        <summary>Nowe hasło</summary>
+        <form method="post" action="/konta/{{ u.id }}/haslo">
+          <label>Hasło <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>Powtórz <input name="repeat" type="password" autocomplete="new-password" required></label>
+          <button class="small">Ustaw</button>
+        </form>
+      </details>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>Dodaj konto</h2>
+<form method="post" action="/konta" class="card">
+  <label>Login <input name="login" value="{{ login or '' }}" autocomplete="off" autocapitalize="none" maxlength="50" required></label>
+  <label>Imię i nazwisko <input name="name" value="{{ name or '' }}" autocomplete="off" maxlength="100" required></label>
+  <label>Hasło (co najmniej 8 znaków) <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+  <label>Powtórz hasło <input name="repeat" type="password" autocomplete="new-password" required></label>
+  <label class="check"><input name="is_admin" type="checkbox" value="true"> Administrator</label>
+  <button>Dodaj konto</button>
+</form>
+{% endblock %}

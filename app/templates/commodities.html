@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Gatunki</h1>
+<div class="scroll">
+<table>
+  <thead><tr><th>Nazwa</th><th>Stan</th>{% if user.is_admin %}<th>Działania</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for c in commodities %}
+  <tr>
+    <td>{{ c.name }}</td>
+    <td>{{ "Aktywny" if c.active else "Wyłączony" }}</td>
+    {% if user.is_admin %}
+    <td>
+      <form method="post" action="/gatunki/{{ c.id }}/aktywny">
+        <input type="hidden" name="active" value="{{ 'false' if c.active else 'true' }}">
+        <button class="small">{{ "Wyłącz" if c.active else "Włącz" }}</button>
+      </form>
+      <details>
+        <summary>Zmień nazwę</summary>
+        <form method="post" action="/gatunki/{{ c.id }}">
+          <label>Nazwa <input name="name" value="{{ c.name }}" maxlength="60" required></label>
+          <button class="small">Zapisz</button>
+        </form>
+      </details>
+    </td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if user.is_admin %}
+<h2>Dodaj gatunek</h2>
+<form method="post" action="/gatunki" class="card">
+  <label>Nazwa <input name="name" value="{{ new_name or '' }}" maxlength="60" required></label>
+  <button>Dodaj gatunek</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+
+# dane magazynu
+data/
+*.db
+*.db-*
+.env
+
+# szkic i pełny plan zostają tylko lokalnie
+docs/

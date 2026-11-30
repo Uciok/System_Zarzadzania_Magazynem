@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Magazyn zbożowy{% endblock %}</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">Magazyn zbożowy</a>
+    {% if user %}
+    <nav>
+      <a href="/">Magazyn</a>
+      <a href="/gatunki">Gatunki</a>
+      {% if user.is_admin %}<a href="/konta">Konta</a>{% endif %}
+      <a href="/haslo">Zmień hasło</a>
+      <span>{{ user.name }}</span>
+      <form method="post" action="/wyloguj"><button class="plain">Wyloguj</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% if message %}<p class="note ok" role="status">{{ message }}</p>{% endif %}
+    {% if error %}<p class="note bad" role="alert">{{ error }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% macro commodity_select(selected=None, selected_name=None) %}
+<label>Gatunek
+  <select name="commodity_id">
+    <option value="">Bez gatunku (puste)</option>
+    {% if selected and selected not in commodities | map(attribute="id") | list %}
+    <option value="{{ selected }}" selected>{{ selected_name }} (wyłączony)</option>
+    {% endif %}
+    {% for c in commodities %}
+    <option value="{{ c.id }}" {{ "selected" if c.id == selected }}>{{ c.name }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+{% block content %}
+<h1>Magazyn</h1>
+<div class="sections">
+{% for s in sections %}
+<section class="card" aria-labelledby="s{{ s.id }}">
+  <h2 id="s{{ s.id }}">{{ s.code }}</h2>
+  <p class="muted">{{ s.description }}</p>
+  {% if s.bins %}
+  <ul class="bins">
+    {% for b in s.bins %}
+    <li class="{{ '' if b.active else 'off' }}">
+      <strong>{{ b.name }}</strong>
+      <span>{{ "Wyłączone" if not b.active else (b.commodity or "Bez gatunku") }}</span>
+      {% if user.is_admin %}
+      <details>
+        <summary>Zmień</summary>
+        <form method="post" action="/pola/{{ b.id }}">
+          <label>Nazwa <input name="name" value="{{ b.name }}" maxlength="40" required></label>
+          {{ commodity_select(b.commodity_id, b.commodity) }}
+          <button class="small">Zapisz</button>
+        </form>
+        <form method="post" action="/pola/{{ b.id }}/aktywne">
+          <input type="hidden" name="active" value="{{ 'false' if b.active else 'true' }}">
+          <button class="small">{{ "Wyłącz pole" if b.active else "Włącz pole" }}</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>Brak pól.</p>
+  {% endif %}
+  {% if user.is_admin %}
+  <details>
+    <summary>Dodaj pole</summary>
+    <form method="post" action="/sekcje/{{ s.id }}/pola">
+      <label>Nazwa <input name="name" placeholder="np. {{ s.code }}-1" maxlength="40" required></label>
+      {{ commodity_select() }}
+      <button>Dodaj pole</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endfor %}
+</div>
+{% endblock %}
