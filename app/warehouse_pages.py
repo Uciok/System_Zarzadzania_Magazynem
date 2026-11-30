@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
-from . import auth, db, warehouse
+from . import auth, db, stock, warehouse
 from .errors import UserError
 from .web import go, page
 
@@ -20,7 +20,7 @@ def _optional_id(value: str) -> int | None:
 
 def warehouse_view(request, conn, user, status=200, **context):
     return page(
-        request, "warehouse.html", status, user=user, sections=warehouse.sections(conn),
+        request, "warehouse.html", status, user=user, sections=warehouse.sections(conn), totals=stock.totals(conn),
         commodities=warehouse.commodities(conn, only_active=True), **context,
     )
 

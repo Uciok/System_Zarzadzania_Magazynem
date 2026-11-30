@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ partner.name if partner else "Nowy kontrahent" }}</h1>
+<form method="post" class="card">
+  <label>Nazwa albo imię i nazwisko <input name="name" value="{{ p.name or '' }}" maxlength="150" autocomplete="off" required></label>
+  <fieldset>
+    <legend>Rola</legend>
+    <label class="check"><input name="is_supplier" type="checkbox" value="true" {{ "checked" if p.is_supplier }}> Dostawca (sprzedaje nam zboże)</label>
+    <label class="check"><input name="is_recipient" type="checkbox" value="true" {{ "checked" if p.is_recipient }}> Odbiorca (kupuje od nas)</label>
+  </fieldset>
+  <label>NIP (nieobowiązkowy) <input name="nip" value="{{ p.nip or '' }}" maxlength="20" inputmode="numeric" autocomplete="off"></label>
+  <label>Ulica i numer <input name="street" value="{{ p.street or '' }}" maxlength="120" autocomplete="off"></label>
+  <label>Kod pocztowy <input name="postal_code" value="{{ p.postal_code or '' }}" maxlength="12" autocomplete="off"></label>
+  <label>Miejscowość <input name="city" value="{{ p.city or '' }}" maxlength="80" autocomplete="off"></label>
+  <label>Telefon <input name="phone" value="{{ p.phone or '' }}" maxlength="40" type="tel" autocomplete="off"></label>
+  <label>E-mail <input name="email" value="{{ p.email or '' }}" maxlength="120" type="email" autocomplete="off"></label>
+  <label>Uwagi <input name="notes" value="{{ p.notes or '' }}" maxlength="500" autocomplete="off"></label>
+  <button>Zapisz</button> <a class="cancel" href="/kontrahenci">Anuluj</a>
+</form>
+{% if partner and user.is_admin %}
+<form method="post" action="/kontrahenci/{{ partner.id }}/aktywny" class="after">
+  <input type="hidden" name="active" value="{{ 'false' if partner.active else 'true' }}">
+  <button class="small">{{ "Wyłącz kontrahenta" if partner.active else "Włącz kontrahenta" }}</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Korekta stanu</h1>
+<p>Pole <strong>{{ bin.section }} / {{ bin.name }}</strong>: {{ bin.commodity or "bez gatunku" }}, w systemie {{ bin.kg | kg }}.</p>
+<form method="post" class="card">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  <input type="hidden" name="seen" value="{{ bin.kg }}">
+  <label>Faktyczny stan w kg <input name="actual" value="{{ actual or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <label>Powód <input name="reason" value="{{ reason or '' }}" maxlength="200" placeholder="np. stan początkowy" autocomplete="off" required></label>
+  <button>Zapisz korektę</button> <a class="cancel" href="/">Anuluj</a>
+</form>
+{% endblock %}

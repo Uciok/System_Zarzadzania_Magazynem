@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ruchy{% if bin %}: {{ bin.section }} / {{ bin.name }}{% endif %}</h1>
+{% if bin %}<p>Stan: {{ bin.kg | kg }}. <a href="/ruchy">Pokaż wszystkie pola</a></p>{% endif %}
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Data</th><th>Rodzaj</th><th>Pole</th><th>Gatunek</th><th class="num">Zmiana</th><th>Powód</th><th>Osoba</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.created_at | time }}</td>
+    <td>{{ kinds.get(r.kind, r.kind) }}</td>
+    <td>{{ r.section }} / {{ r.bin }}</td>
+    <td>{{ r.commodity }}</td>
+    <td class="num">{{ r.kg | kg(true) }}</td>
+    <td>{{ r.reason }}</td>
+    <td>{{ r.user }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if more %}<p><a href="/ruchy?przed={{ more }}{% if bin %}&amp;pole={{ bin.id }}{% endif %}">Starsze ruchy</a></p>{% endif %}
+{% else %}
+<p>Brak ruchów.</p>
+{% endif %}
+{% endblock %}

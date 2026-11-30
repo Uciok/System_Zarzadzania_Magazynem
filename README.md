@@ -8,12 +8,12 @@ Gotowe:
 
 - logowanie i konta (administrator, pracownik),
 - praca na kilku komputerach w sieci lokalnej,
-- sekcje magazynu, pola i gatunki zboża.
+- sekcje magazynu, pola i gatunki zboża,
+- stan w kilogramach: ruchy, przesunięcia, korekty,
+- kontrahenci: dostawcy i odbiorcy.
 
 W planie:
 
-- stan w kilogramach: ruchy, przesunięcia, korekty,
-- kontrahenci,
 - ważenie przy przyjęciu i wydaniu,
 - badanie zboża, odmowa przyjęcia, gazowanie,
 - kontrakty i rozliczenia,
@@ -78,5 +78,7 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/auth.py` | hasła, sesje, uprawnienia |
 | `app/db.py` | baza danych i dane początkowe |
 | `app/warehouse.py`, `app/warehouse_pages.py` | sekcje, pola, gatunki i ich strony |
+| `app/stock.py`, `app/stock_pages.py` | stan, ruchy i ich strony |
+| `app/partners.py`, `app/partner_pages.py` | kontrahenci i ich strony |
 | `app/templates`, `app/static` | szablony stron i wygląd |
 | `tests` | testy automatyczne |

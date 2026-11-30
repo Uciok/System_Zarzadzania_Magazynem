@@ -1,4 +1,4 @@
-"""Sekcje, pola i gatunki."""
+"""Sekcje, pola, gatunki i stan."""
 import sqlite3
 
 from .db import text_key, transaction
@@ -57,16 +57,29 @@ def set_commodity_active(conn, commodity_id: int, active: bool) -> None:
 
 # --- sekcje i pola ---
 
+BIN_QUERY = """
+    SELECT b.*, s.code AS section, c.name AS commodity,
+           COALESCE((SELECT SUM(kg) FROM movements m WHERE m.bin_id = b.id), 0) AS kg
+    FROM bins b JOIN sections s ON s.id = b.section_id
+    LEFT JOIN commodities c ON c.id = b.commodity_id
+"""
+
 def sections(conn):
     """Sekcje razem z polami."""
     bins = conn.execute(
-        "SELECT b.*, c.name AS commodity FROM bins b LEFT JOIN commodities c ON c.id = b.commodity_id"
-        " ORDER BY b.active DESC, b.name_key"
+        BIN_QUERY + " ORDER BY b.section_id, b.active DESC, b.name_key"
     ).fetchall()
     return [
         {**dict(s), "bins": [b for b in bins if b["section_id"] == s["id"]]}
         for s in conn.execute("SELECT * FROM sections ORDER BY id")
     ]
+
+
+def get_bin(conn, bin_id: int):
+    row = conn.execute(BIN_QUERY + " WHERE b.id = ?", (bin_id,)).fetchone()
+    if row is None:
+        raise UserError("Nie ma takiego pola.")
+    return row
 
 
 def _check_commodity(conn, commodity_id: int | None, current: int | None = None) -> None:
@@ -94,7 +107,9 @@ def update_bin(conn, bin_id: int, name: str, commodity_id: int | None) -> None:
     name = _name(name, 40)
     try:
         with transaction(conn):
-            row = _get(conn, "bins", bin_id, "Nie ma takiego pola.")
+            row = get_bin(conn, bin_id)
+            if row["kg"] and commodity_id != row["commodity_id"]:
+                raise UserError("W polu jest zboże. Gatunek można zmienić tylko w pustym polu.")
             _check_commodity(conn, commodity_id, row["commodity_id"] if row["active"] else None)
             conn.execute(
                 "UPDATE bins SET name = ?, name_key = ?, commodity_id = ? WHERE id = ?",
@@ -106,7 +121,9 @@ def update_bin(conn, bin_id: int, name: str, commodity_id: int | None) -> None:
 
 def set_bin_active(conn, bin_id: int, active: bool) -> None:
     with transaction(conn):
-        row = _get(conn, "bins", bin_id, "Nie ma takiego pola.")
+        row = get_bin(conn, bin_id)
+        if row["kg"] and not active:
+            raise UserError("W polu jest zboże. Wyłączyć można tylko puste pole.")
         if active:
             _check_commodity(conn, row["commodity_id"])
         conn.execute("UPDATE bins SET active = ? WHERE id = ?", (int(active), bin_id))

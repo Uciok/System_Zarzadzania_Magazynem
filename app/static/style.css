@@ -33,3 +33,20 @@ label select { display: block; width: 100%; margin-top: 4px; padding: 9px 10px; 
 .bins li > span { float: right; }
 .bins .off { color: #5c6356; }
 details form { margin-bottom: 10px; }
+.totals { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0 0 24px; }
+.totals dt { color: #5c6356; }
+.totals dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stock { font-size: 20px; font-variant-numeric: tabular-nums; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cancel { margin-left: 14px; }
+a { color: var(--accent); }
+header a { color: #fff; }
+fieldset { margin: 0 0 14px; padding: 0; border: 0; }
+legend { padding: 0; margin-bottom: 4px; }
+fieldset .check { margin-bottom: 6px; }
+.button { display: inline-block; padding: 9px 18px; color: #fff; background: var(--accent); border-radius: 4px; text-decoration: none; }
+.filters { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: end; margin-bottom: 8px; }
+.filters label:first-child { flex: 1 1 240px; max-width: 360px; }
+.filters button.small { margin-bottom: 14px; padding: 9px 18px; }
+.after { margin-top: 16px; }

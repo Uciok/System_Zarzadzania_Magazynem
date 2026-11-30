@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Kontrahenci</h1>
+<p><a class="button" href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>
+<form class="filters" method="get">
+  <label>Szukaj <input name="szukaj" value="{{ search }}" placeholder="nazwa, miejscowość, NIP, telefon"></label>
+  <label>Rola
+    <select name="rola">
+      <option value="">Wszyscy</option>
+      <option value="dostawcy" {{ "selected" if role == "dostawcy" }}>Dostawcy</option>
+      <option value="odbiorcy" {{ "selected" if role == "odbiorcy" }}>Odbiorcy</option>
+    </select>
+  </label>
+  <button class="small">Szukaj</button>
+</form>
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Nazwa</th><th>Rola</th><th>Miejscowość</th><th>NIP</th><th>Telefon</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="/kontrahenci/{{ r.id }}">{{ r.name }}</a></td>
+    <td>{{ "Dostawca i odbiorca" if r.is_supplier and r.is_recipient else ("Dostawca" if r.is_supplier else "Odbiorca") }}</td>
+    <td>{{ r.city }}</td>
+    <td>{{ r.nip or "" }}</td>
+    <td>{{ r.phone }}</td>
+    <td>{{ "Aktywny" if r.active else "Wyłączony" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>{{ "Nikogo nie znaleziono." if search or role else "Nie ma jeszcze kontrahentów." }}</p>
+{% endif %}
+{% endblock %}

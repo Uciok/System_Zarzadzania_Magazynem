@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Przesunięcie</h1>
+<p>Z pola <strong>{{ bin.section }} / {{ bin.name }}</strong>: {{ bin.commodity or "bez gatunku" }}, {{ bin.kg | kg }}.</p>
+{% if targets %}
+<form method="post" class="card">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  <label>Do pola
+    <select name="to_id" required>
+      <option value="">Wybierz</option>
+      {% for t in targets %}
+      <option value="{{ t.id }}" {{ "selected" if t.id == to_id }}>{{ t.section }} / {{ t.name }} ({{ t.kg | kg }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Masa w kg <input name="kg" value="{{ kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <label>Uwagi (nieobowiązkowe) <input name="reason" value="{{ reason or '' }}" maxlength="200" autocomplete="off"></label>
+  <button>Przesuń</button> <a class="cancel" href="/">Anuluj</a>
+</form>
+{% else %}
+<p>Nie ma innego aktywnego pola z tym samym gatunkiem. <a href="/">Wróć do magazynu</a></p>
+{% endif %}
+{% endblock %}

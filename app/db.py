@@ -43,6 +43,62 @@ CREATE TABLE IF NOT EXISTS bins (
     active       INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     UNIQUE (section_id, name_key)
 );
+-- Operacja (korekta, przesunięcie) składa się z ruchów. Stan pola = suma jego ruchów.
+CREATE TABLE IF NOT EXISTS operations (
+    id         INTEGER PRIMARY KEY,
+    form_key   TEXT NOT NULL UNIQUE,
+    kind       TEXT NOT NULL,
+    reason     TEXT NOT NULL,
+    user_id    INTEGER NOT NULL REFERENCES users(id),
+    created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS movements (
+    id           INTEGER PRIMARY KEY,
+    operation_id INTEGER NOT NULL REFERENCES operations(id),
+    bin_id       INTEGER NOT NULL REFERENCES bins(id),
+    commodity_id INTEGER NOT NULL REFERENCES commodities(id),
+    kg           INTEGER NOT NULL CHECK (typeof(kg) = 'integer' AND kg <> 0)
+);
+CREATE INDEX IF NOT EXISTS movements_bin ON movements (bin_id);
+CREATE INDEX IF NOT EXISTS movements_operation ON movements (operation_id);
+
+CREATE TRIGGER IF NOT EXISTS movement_matches_bin BEFORE INSERT ON movements
+WHEN NEW.commodity_id IS NOT (SELECT commodity_id FROM bins WHERE id = NEW.bin_id AND active = 1)
+BEGIN SELECT RAISE(ABORT, 'gatunek ruchu inny niż gatunek pola'); END;
+CREATE TRIGGER IF NOT EXISTS stock_not_negative AFTER INSERT ON movements
+WHEN (SELECT SUM(kg) FROM movements WHERE bin_id = NEW.bin_id) < 0
+BEGIN SELECT RAISE(ABORT, 'stan poniżej zera'); END;
+CREATE TRIGGER IF NOT EXISTS movements_no_update BEFORE UPDATE ON movements
+BEGIN SELECT RAISE(ABORT, 'ruchów się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS movements_no_delete BEFORE DELETE ON movements
+BEGIN SELECT RAISE(ABORT, 'ruchów się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS operations_no_update BEFORE UPDATE ON operations
+BEGIN SELECT RAISE(ABORT, 'operacji się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS operations_no_delete BEFORE DELETE ON operations
+BEGIN SELECT RAISE(ABORT, 'operacji się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS full_bin_is_locked BEFORE UPDATE OF commodity_id, active ON bins
+WHEN (NEW.commodity_id IS NOT OLD.commodity_id OR NEW.active < OLD.active)
+ AND COALESCE((SELECT SUM(kg) FROM movements WHERE bin_id = OLD.id), 0) <> 0
+BEGIN SELECT RAISE(ABORT, 'w polu jest zboże'); END;
+
+CREATE TABLE IF NOT EXISTS partners (
+    id           INTEGER PRIMARY KEY,
+    name         TEXT NOT NULL,
+    name_key     TEXT NOT NULL,
+    is_supplier  INTEGER NOT NULL CHECK (is_supplier IN (0, 1)),
+    is_recipient INTEGER NOT NULL CHECK (is_recipient IN (0, 1)),
+    nip          TEXT UNIQUE,
+    street       TEXT NOT NULL DEFAULT '',
+    postal_code  TEXT NOT NULL DEFAULT '',
+    city         TEXT NOT NULL DEFAULT '',
+    city_key     TEXT NOT NULL DEFAULT '',
+    phone        TEXT NOT NULL DEFAULT '',
+    email        TEXT NOT NULL DEFAULT '',
+    notes        TEXT NOT NULL DEFAULT '',
+    active       INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    CHECK (is_supplier + is_recipient > 0),
+    UNIQUE (name_key, city_key)
+);
 """
 
 SECTIONS = [

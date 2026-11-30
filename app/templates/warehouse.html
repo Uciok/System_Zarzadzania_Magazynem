@@ -14,6 +14,11 @@
 {% endmacro %}
 {% block content %}
 <h1>Magazyn</h1>
+{% if totals %}
+<dl class="totals">
+  {% for t in totals %}<div><dt>{{ t.name }}</dt><dd>{{ t.kg | kg }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
 <div class="sections">
 {% for s in sections %}
 <section class="card" aria-labelledby="s{{ s.id }}">
@@ -25,6 +30,14 @@
     <li class="{{ '' if b.active else 'off' }}">
       <strong>{{ b.name }}</strong>
       <span>{{ "Wyłączone" if not b.active else (b.commodity or "Bez gatunku") }}</span>
+      {% if b.active %}
+      <div class="stock">{{ b.kg | kg }}</div>
+      <div class="links">
+        {% if b.kg %}<a href="/pola/{{ b.id }}/przesuniecie">Przesuń</a>{% endif %}
+        {% if user.is_admin and b.commodity_id %}<a href="/pola/{{ b.id }}/korekta">Korekta</a>{% endif %}
+        <a href="/ruchy?pole={{ b.id }}">Historia</a>
+      </div>
+      {% endif %}
       {% if user.is_admin %}
       <details>
         <summary>Zmień</summary>

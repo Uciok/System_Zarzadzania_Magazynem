@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, db, warehouse_pages
+from . import auth, db, partner_pages, stock_pages, warehouse_pages
 from .errors import UserError
 from .web import go, page
 
@@ -59,6 +59,12 @@ def login_required(request, exc):
 @app.exception_handler(auth.AdminRequired)
 def admin_required(request, exc):
     return PlainTextResponse("Ta strona jest tylko dla administratora.", status_code=403)
+
+
+@app.exception_handler(OverflowError)
+def number_too_big(request, exc):
+    """Numer w adresie większy, niż mieści baza, więc na pewno nie istnieje."""
+    return PlainTextResponse("Nie ma takiej strony.", status_code=404)
 
 
 # --- logowanie i pierwsze konto ---
@@ -194,5 +200,8 @@ def reset_password(
     return go("/konta?ok=haslo")
 
 
-for router in (public, private, admin, warehouse_pages.private, warehouse_pages.admin):
+for router in (
+    public, private, admin, warehouse_pages.private, warehouse_pages.admin, stock_pages.private, stock_pages.admin,
+    partner_pages.private, partner_pages.admin,
+):
     app.include_router(router)
