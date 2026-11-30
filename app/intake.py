@@ -28,7 +28,7 @@ def fumigation(conn, weighing_id: int):
 def gassing_list(conn):
     """Pojazdy w gazowaniu, także te czekające na jego rozpoczęcie."""
     return conn.execute(
-        "SELECT w.id, w.vehicle, p.name AS partner, c.name AS commodity, f.started_at, f.planned_end,"
+        "SELECT w.id, w.vehicle, p.name AS partner, w.commodity_id, c.name AS commodity, f.started_at, f.planned_end,"
         " u.name AS responsible FROM weighings w JOIN partners p ON p.id = w.partner_id"
         " JOIN commodities c ON c.id = w.commodity_id LEFT JOIN fumigations f ON f.weighing_id = w.id"
         " LEFT JOIN users u ON u.id = f.responsible_id"

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}{{ title }}: ważenie 1{% endblock %}
+{% block back %}<a class="back" href="/wazenia">Wszystkie ważenia</a>{% endblock %}
 {% block content %}
-<h1>{{ title }}: ważenie 1</h1>
 {% if partners %}
 <form method="post" class="card">
   <input type="hidden" name="form_key" value="{{ form_key }}">
@@ -31,13 +33,15 @@
       {% endfor %}
     </select>
   </label>
+  <div class="pair">
   <label>Numer rejestracyjny <input name="vehicle" value="{{ f.vehicle or '' }}" maxlength="30" autocapitalize="characters" autocomplete="off" required></label>
   <label>Kierowca (nieobowiązkowo) <input name="driver" value="{{ f.driver or '' }}" maxlength="100" autocomplete="off"></label>
+  </div>
   <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
-  <label>{{ label }}, kg <input name="first_kg" value="{{ f.first_kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
-  <button>Zapisz ważenie 1</button> <a class="cancel" href="/wazenia">Anuluj</a>
+  <label>{{ label }}, kg <input class="mass" name="first_kg" value="{{ f.first_kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <div class="actions"><button>Zapisz ważenie 1</button> <a href="/wazenia">Anuluj</a></div>
 </form>
 {% else %}
-<p>Nie ma żadnego {{ "dostawcy" if direction == "przyjecie" else "odbiorcy" }}. <a href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>
+<div class="empty"><p>Nie ma żadnego {{ "dostawcy" if direction == "przyjecie" else "odbiorcy" }}. Dodaj go, żeby zacząć ważenie.</p><p><a class="button" href="/kontrahenci/nowy">Dodaj kontrahenta</a></p></div>
 {% endif %}
 {% endblock %}

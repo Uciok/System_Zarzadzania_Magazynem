@@ -1,16 +1,23 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Kontrakt {{ k.number }}{% endblock %}
+{% block back %}<a class="back" href="/kontrakty">Wszystkie kontrakty</a>{% endblock %}
+{% block lead %}<p>{% if k.is_open %}<span class="tag go">Otwarty</span>{% else %}<span class="tag">Zakończony</span>{% endif %}</p>{% endblock %}
 {% block content %}
-<h1>Kontrakt {{ k.number }}</h1>
+<section class="progress" aria-label="Realizacja">
+  <div class="figures">
+    <div>Zrealizowano<br><strong>{{ k.done_kg | kg }}</strong> ({{ k.done_kg * 100 // k.quantity_kg }}%)</div>
+    <div>{% if k.left_kg < 0 %}<span class="bad">Ponad kontrakt<br><strong>przekroczono o {{ k.left_kg | abs | kg }}</strong></span>{% else %}Zostało<br><strong>{{ k.left_kg | kg }}</strong>{% endif %}</div>
+    <div>Ilość w kontrakcie<br><strong>{{ k.quantity_kg | kg }}</strong></div>
+  </div>
+  <div class="level {{ shade(k.commodity_id) }}"><span style="width: {{ [k.done_kg * 100 // k.quantity_kg, 100] | min }}%"></span></div>
+</section>
 <dl class="facts">
-  <div><dt>Stan</dt><dd>{{ "Otwarty" if k.is_open else "Zakończony" }}</dd></div>
   <div><dt>Rodzaj</dt><dd>{{ kinds[k.kind] }}</dd></div>
   <div><dt>{{ "Dostawca" if k.kind == "zakup" else "Odbiorca" }}</dt><dd>{{ k.partner }}</dd></div>
-  <div><dt>Gatunek</dt><dd>{{ k.commodity }}</dd></div>
+  <div><dt>Gatunek</dt><dd>{{ grain(k.commodity_id, k.commodity) }}</dd></div>
   <div><dt>Cena za tonę netto</dt><dd>{{ k.price | money }}</dd></div>
   <div><dt>Termin</dt><dd>{{ k.deadline | date }}{% if k.is_open and k.deadline < today and k.left_kg > 0 %} <strong class="bad">minął</strong>{% endif %}</dd></div>
-  <div><dt>Ilość</dt><dd>{{ k.quantity_kg | kg }}</dd></div>
-  <div><dt>Zrealizowano</dt><dd><progress max="{{ k.quantity_kg }}" value="{{ k.done_kg }}"></progress> <strong>{{ k.done_kg | kg }}</strong> ({{ k.done_kg * 100 // k.quantity_kg }}%)</dd></div>
-  <div><dt>Zostało</dt><dd>{% if k.left_kg < 0 %}<strong class="bad">przekroczono o {{ k.left_kg | abs | kg }}</strong>{% else %}{{ k.left_kg | kg }}{% endif %}</dd></div>
   {% if k.open_count %}<div><dt>W trakcie ważenia</dt><dd>{{ k.open_count }}</dd></div>{% endif %}
   {% if k.notes %}<div><dt>Uwagi</dt><dd>{{ k.notes }}</dd></div>{% endif %}
 </dl>
@@ -23,31 +30,32 @@
   {% for w in weighings %}
   <tr class="{{ '' if w.status in ('zamkniete', 'otwarte') else 'off' }}">
     <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
-    <td>{{ (w.second_at or w.first_at) | time }}</td>
-    <td>{{ w.vehicle }}</td>
+    <td class="keep">{{ (w.second_at or w.first_at) | time }}</td>
+    <td>{{ plate(w.vehicle) }}</td>
     <td class="num">{% if w.net_kg %}{{ w.net_kg | kg }}{% endif %}</td>
-    <td>{{ statuses[w.status] }}</td>
+    <td>{{ status_tag(w.status, statuses[w.status]) }}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p>Brak ważeń.</p>
-{% endif %}
-{% if user.is_admin %}
-<details class="after" {{ "open" if error }}>
-  <summary>Zmień kontrakt</summary>
-  {% include "contract_form.html" %}
-</details>
-<form method="post" action="/kontrakty/{{ k.id }}/otwarty" class="after">
-  <input type="hidden" name="is_open" value="{{ 'false' if k.is_open else 'true' }}">
-  <button class="small">{{ "Zakończ kontrakt" if k.is_open else "Otwórz ponownie" }}</button>
-</form>
+<p class="muted">Brak ważeń. Kontrakt wybierasz przy ważeniu 1.</p>
 {% endif %}
 {% if changes %}
 <h2>Historia zmian</h2>
-<ul>{% for h in changes %}<li>{{ h.created_at | time }}, {{ h.user }}: {{ h.description }}</li>{% endfor %}</ul>
+<ul class="log">{% for h in changes %}<li>{{ h.created_at | time }}, {{ h.user }}: {{ h.description }}</li>{% endfor %}</ul>
 {% endif %}
-<p class="after"><a href="/kontrakty">Wszystkie kontrakty</a></p>
+{% if user.is_admin %}
+<div class="more">
+<details {{ "open" if error }}>
+  <summary>Zmień kontrakt</summary>
+  {% include "contract_form.html" %}
+</details>
+<form method="post" action="/kontrakty/{{ k.id }}/otwarty" >
+  <input type="hidden" name="is_open" value="{{ 'false' if k.is_open else 'true' }}">
+  <button class="small">{{ "Zakończ kontrakt" if k.is_open else "Otwórz ponownie" }}</button>
+</form>
+</div>
+{% endif %}
 {% endblock %}

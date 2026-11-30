@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Logowanie{% endblock %}
 {% block content %}
-<h1>Logowanie</h1>
 <form method="post" class="card">
   <label>Login <input name="login" value="{{ login or '' }}" autocomplete="username" autocapitalize="none" required autofocus></label>
   <label>Hasło <input name="password" type="password" autocomplete="current-password" required></label>

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Rozliczenia{% endblock %}
 {% block content %}
-<h1>Rozliczenia</h1>
-<dl class="totals">
+<dl class="balance">
   <div><dt>Do zapłaty przez nas</dt><dd>{{ balance.we_pay | money }}</dd></div>
   <div><dt>Do otrzymania</dt><dd>{{ balance.they_pay | money }}</dd></div>
 </dl>
@@ -16,18 +17,18 @@
     <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
     <td>{{ kinds[w.kind] }}</td>
     <td>{{ w.partner }}</td>
-    <td>{{ w.commodity }}</td>
+    <td>{{ grain(w.commodity_id, w.commodity) }}</td>
     <td class="num">{% if w.kind != "gazowanie" %}{{ w.net_kg | kg }}{% endif %}</td>
     <td>{{ w.contract or "bez kontraktu" }}</td>
     <td class="num">{% if w.fee %}{{ w.fee | money }}{% endif %}</td>
-    <td><a href="/rozliczenia/nowe/{{ w.id }}">Rozlicz</a></td>
+    <td class="num"><a class="button small" href="/rozliczenia/nowe/{{ w.id }}">Rozlicz</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p>Wszystko jest rozliczone.</p>
+<p class="muted">Wszystkie ważenia są rozliczone.</p>
 {% endif %}
 <h2>{{ "Wszystkie rozliczenia" if all else "Niezapłacone" }}</h2>
 {% if rows %}
@@ -43,14 +44,14 @@
     <td>{{ "my" if r.we_pay else "kontrahent" }}</td>
     <td class="num">{{ r.total | money }}</td>
     <td class="num">{% if not r.cancelled_at %}{{ r.left | money }}{% endif %}</td>
-    <td>{{ r.state }}</td>
+    <td>{{ state_tag(r.state) }}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p>Brak.</p>
+<p class="muted">{{ "Nie ma jeszcze rozliczeń." if all else "Wszystkie rozliczenia są zapłacone." }}</p>
 {% endif %}
 <p><a href="/rozliczenia{{ '' if all else '?wszystkie=true' }}">{{ "Pokaż tylko niezapłacone" if all else "Pokaż wszystkie" }}</a></p>
 {% endblock %}

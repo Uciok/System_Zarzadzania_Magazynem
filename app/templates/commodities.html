@@ -1,13 +1,14 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Gatunki{% endblock %}
 {% block content %}
-<h1>Gatunki</h1>
 <div class="scroll">
 <table>
   <thead><tr><th>Nazwa</th><th>Najwyższa wilgotność</th><th>Stan</th>{% if user.is_admin %}<th>Działania</th>{% endif %}</tr></thead>
   <tbody>
   {% for c in commodities %}
-  <tr>
-    <td>{{ c.name }}</td>
+  <tr class="{{ '' if c.active else 'off' }}">
+    <td>{{ grain(c.id, c.name) }}</td>
     <td>{{ c.max_moisture | percent }}</td>
     <td>{{ "Aktywny" if c.active else "Wyłączony" }}</td>
     {% if user.is_admin %}

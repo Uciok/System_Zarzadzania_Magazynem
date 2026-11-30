@@ -98,7 +98,7 @@ def transfer(conn, user_id: int, from_id: int, to_id: int, kg: str, reason: str,
 
 def totals(conn):
     return conn.execute(
-        "SELECT c.name, SUM(m.kg) AS kg FROM movements m JOIN commodities c ON c.id = m.commodity_id"
+        "SELECT c.id, c.name, SUM(m.kg) AS kg FROM movements m JOIN commodities c ON c.id = m.commodity_id"
         " GROUP BY c.id HAVING SUM(m.kg) <> 0 ORDER BY c.id"
     ).fetchall()
 
@@ -114,7 +114,7 @@ def targets(conn, source):
 def history(conn, bin_id: int | None = None, before: int | None = None):
     """Najnowsze ruchy oraz numer, od którego zaczyna się następna strona."""
     rows = conn.execute(
-        "SELECT m.id, m.kg, o.kind, o.reason, o.created_at, u.name AS user, c.name AS commodity,"
+        "SELECT m.id, m.kg, o.kind, o.reason, o.created_at, u.name AS user, m.commodity_id, c.name AS commodity,"
         " b.name AS bin, s.code AS section"
         " FROM movements m JOIN operations o ON o.id = m.operation_id JOIN users u ON u.id = o.user_id"
         " JOIN commodities c ON c.id = m.commodity_id JOIN bins b ON b.id = m.bin_id"

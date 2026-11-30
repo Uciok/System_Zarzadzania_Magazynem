@@ -1,0 +1,6 @@
+{# Wspólne znaki: gatunek z kolorem ziarna i tablica rejestracyjna. #}
+{% macro shade(id) %}g{{ (id - 1) % 8 + 1 }}{% endmacro %}
+{% macro grain(id, name) %}<span class="grain {{ shade(id) }}">{{ name }}</span>{% endmacro %}
+{% macro plate(text, big=False) %}<span class="plate{{ ' big' if big }}">{{ text }}</span>{% endmacro %}
+{% macro status_tag(status, name) %}{% if status == "zamkniete" %}<span class="tag ok">{{ name }}</span>{% elif status == "otwarte" %}<span class="tag go">{{ name }}</span>{% elif status in ("odmowa", "zwrot") %}<span class="tag bad">{{ name }}</span>{% else %}{{ name }}{% endif %}{% endmacro %}
+{% macro state_tag(state) %}{% if state == "Zapłacone" %}<span class="tag ok">{{ state }}</span>{% elif state == "Anulowane" %}{{ state }}{% else %}<span class="tag go">{{ state }}</span>{% endif %}{% endmacro %}

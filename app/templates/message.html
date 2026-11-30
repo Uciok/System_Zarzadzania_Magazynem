@@ -1,2 +1,3 @@
 {% extends "base.html" %}
-{% block content %}<p><a href="/">Wróć do magazynu</a></p>{% endblock %}
+{% block heading %}{{ heading or "Nie można otworzyć strony" }}{% endblock %}
+{% block content %}<p><a class="button" href="/">Wróć do magazynu</a></p>{% endblock %}

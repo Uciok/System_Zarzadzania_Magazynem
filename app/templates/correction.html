@@ -1,12 +1,14 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Korekta stanu{% endblock %}
+{% block back %}<a class="back" href="/">Magazyn</a>{% endblock %}
 {% block content %}
-<h1>Korekta stanu</h1>
 <p>Pole <strong>{{ bin.section }} / {{ bin.name }}</strong>: {{ bin.commodity or "bez gatunku" }}, w systemie {{ bin.kg | kg }}.</p>
 <form method="post" class="card">
   <input type="hidden" name="form_key" value="{{ form_key }}">
   <input type="hidden" name="seen" value="{{ bin.kg }}">
-  <label>Faktyczny stan w kg <input name="actual" value="{{ actual or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <label>Faktyczny stan w kg <input class="mass" name="actual" value="{{ actual or '' }}" inputmode="numeric" autocomplete="off" required></label>
   <label>Powód <input name="reason" value="{{ reason or '' }}" maxlength="200" placeholder="np. stan początkowy" autocomplete="off" required></label>
-  <button>Zapisz korektę</button> <a class="cancel" href="/">Anuluj</a>
+  <div class="actions"><button>Zapisz korektę</button> <a href="/">Anuluj</a></div>
 </form>
 {% endblock %}

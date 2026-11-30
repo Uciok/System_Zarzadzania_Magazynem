@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Konta{% endblock %}
 {% block content %}
-<h1>Konta</h1>
 <div class="scroll">
 <table>
   <thead><tr><th>Login</th><th>Imię i nazwisko</th><th>Rola</th><th>Stan</th><th>Działania</th></tr></thead>
   <tbody>
   {% for u in users %}
-  <tr>
+  <tr class="{{ '' if u.active else 'off' }}">
     <td>{{ u.login }}</td>
     <td>{{ u.name }}</td>
     <td>{{ "Administrator" if u.is_admin else "Pracownik" }}</td>
@@ -22,7 +23,7 @@
         <form method="post" action="/konta/{{ u.id }}/haslo">
           <label>Hasło <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
           <label>Powtórz <input name="repeat" type="password" autocomplete="new-password" required></label>
-          <button class="small">Ustaw</button>
+          <button class="small">Ustaw hasło</button>
         </form>
       </details>
       {% endif %}

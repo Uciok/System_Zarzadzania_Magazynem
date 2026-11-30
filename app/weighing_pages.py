@@ -102,7 +102,7 @@ def finish(
         weighings.finish(conn, user["id"], weighing_id, second_kg, bin_id, form_key)
     except UserError as error:
         return detail_view(request, conn, user, weighing_id, 400, error=str(error), second_kg=second_kg, bin_id=bin_id)
-    return go(f"/wazenia/{weighing_id}?ok=zapisano")
+    return go(f"/wazenia/{weighing_id}?ok=zamkniete")
 
 
 @private.post("/wazenia/{weighing_id}/kontrakt", response_class=HTMLResponse)
@@ -114,7 +114,7 @@ def set_contract(
         weighings.set_contract(conn, weighing_id, contract_id)
     except UserError as error:
         return detail_view(request, conn, user, weighing_id, 400, error=str(error))
-    return go(f"/wazenia/{weighing_id}?ok=zapisano")
+    return go(f"/wazenia/{weighing_id}?ok=kontrakt")
 
 
 @private.post("/wazenia/{weighing_id}/anuluj", response_class=HTMLResponse)
@@ -126,7 +126,7 @@ def cancel(
         weighings.cancel(conn, user["id"], weighing_id, reason)
     except UserError as error:
         return detail_view(request, conn, user, weighing_id, 400, error=str(error))
-    return go(f"/wazenia/{weighing_id}?ok=zapisano")
+    return go(f"/wazenia/{weighing_id}?ok=anulowane")
 
 
 @admin.post("/wazenia/{weighing_id}/wycofaj", response_class=HTMLResponse)
@@ -138,7 +138,7 @@ def reverse(
         weighings.reverse(conn, user["id"], weighing_id, reason, form_key)
     except UserError as error:
         return detail_view(request, conn, user, weighing_id, 400, error=str(error))
-    return go(f"/wazenia/{weighing_id}?ok=zapisano")
+    return go(f"/wazenia/{weighing_id}?ok=wycofane")
 
 
 # --- badanie i gazowanie ---
@@ -186,7 +186,7 @@ def change_responsible(
 ):
     return step(
         request, conn, user, weighing_id, lambda: intake.change_responsible(conn, weighing_id, responsible_id),
-        {}, f"/wazenia/{weighing_id}?ok=zapisano",
+        {}, f"/wazenia/{weighing_id}?ok=odpowiada",
     )
 
 

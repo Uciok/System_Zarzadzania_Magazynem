@@ -49,7 +49,7 @@ def transfer(
         stock.transfer(conn, user["id"], bin_id, to_id, kg, reason, form_key)
     except UserError as error:
         return _form(request, conn, user, "transfer.html", bin_id, 400, error=str(error), to_id=to_id, kg=kg, reason=reason)
-    return go("/?ok=zapisano")
+    return go("/?ok=przesuniecie")
 
 
 @admin.get("/pola/{bin_id}/korekta", response_class=HTMLResponse)
@@ -66,4 +66,4 @@ def correction(
         stock.correct(conn, user["id"], bin_id, actual, seen, reason, form_key)
     except UserError as error:
         return _form(request, conn, user, "correction.html", bin_id, 400, error=str(error), actual=actual, reason=reason)
-    return go("/?ok=zapisano")
+    return go("/?ok=korekta")

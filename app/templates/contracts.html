@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Kontrakty{% endblock %}
+{% block tools %}{% if user.is_admin %}<a class="button" href="/kontrakty/nowy">Nowy kontrakt</a>{% endif %}{% endblock %}
 {% block content %}
-<h1>Kontrakty</h1>
-{% if user.is_admin %}<p><a class="button" href="/kontrakty/nowy">Nowy kontrakt</a></p>{% endif %}
 <form class="filters" method="get">
   <label>Rodzaj
     <select name="rodzaj">
@@ -22,18 +23,18 @@
     <td><a href="/kontrakty/{{ k.id }}">{{ k.number }}</a></td>
     <td>{{ kinds[k.kind] }}</td>
     <td>{{ k.partner }}</td>
-    <td>{{ k.commodity }}</td>
+    <td>{{ grain(k.commodity_id, k.commodity) }}</td>
     <td class="num">{{ k.quantity_kg | kg }}</td>
-    <td class="num">{{ k.done_kg | kg }} ({{ k.done_kg * 100 // k.quantity_kg }}%)</td>
-    <td class="num">{% if k.left_kg < 0 %}<strong class="bad">przekroczono o {{ k.left_kg | abs | kg }}</strong>{% else %}{{ k.left_kg | kg }}{% endif %}</td>
-    <td>{{ k.deadline | date }}{% if k.is_open and k.deadline < today and k.left_kg > 0 %} <strong class="bad">minął</strong>{% endif %}</td>
-    <td>{{ "Otwarty" if k.is_open else "Zakończony" }}</td>
+    <td class="num">{{ k.done_kg | kg }} ({{ k.done_kg * 100 // k.quantity_kg }}%)<div class="level small {{ shade(k.commodity_id) }}"><span style="width: {{ [k.done_kg * 100 // k.quantity_kg, 100] | min }}%"></span></div></td>
+    <td class="num">{% if k.left_kg < 0 %}<strong class="bad">przekroczono o<br>{{ k.left_kg | abs | kg }}</strong>{% else %}{{ k.left_kg | kg }}{% endif %}</td>
+    <td class="keep">{{ k.deadline | date }}{% if k.is_open and k.deadline < today and k.left_kg > 0 %} <strong class="bad">minął</strong>{% endif %}</td>
+    <td>{% if k.is_open %}<span class="tag go">Otwarty</span>{% else %}Zakończony{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p>Brak kontraktów.</p>
+<div class="empty"><p>{{ "Nic nie pasuje do wybranych filtrów." if kind else ("Nie ma jeszcze kontraktów." if all else "Nie ma otwartych kontraktów.") }}</p>{% if user.is_admin and not kind %}<p><a class="button" href="/kontrakty/nowy">Nowy kontrakt</a></p>{% endif %}</div>
 {% endif %}
 {% endblock %}

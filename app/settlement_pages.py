@@ -72,7 +72,7 @@ def create(
         settlement_id = settlements.create(conn, user["id"], weighing_id, data)
     except UserError as error:
         return new_view(request, conn, user, weighing_id, 400, f=data, error=str(error))
-    return go(f"/rozliczenia/{settlement_id}?ok=zapisano")
+    return go(f"/rozliczenia/{settlement_id}?ok=rozliczenie")
 
 
 @admin.get("/rozliczenia/{settlement_id:int}", response_class=HTMLResponse)
@@ -90,7 +90,7 @@ def pay(
     except UserError as error:
         form = dict(amount=amount, paid_on=paid_on, notes=notes)
         return detail_view(request, conn, user, settlement_id, 400, f=form, error=str(error))
-    return go(f"/rozliczenia/{settlement_id}?ok=zapisano")
+    return go(f"/rozliczenia/{settlement_id}?ok=platnosc")
 
 
 @admin.post("/rozliczenia/{settlement_id:int}/anuluj", response_class=HTMLResponse)
@@ -102,7 +102,7 @@ def cancel(
         settlements.cancel(conn, user["id"], settlement_id, reason)
     except UserError as error:
         return detail_view(request, conn, user, settlement_id, 400, error=str(error))
-    return go(f"/rozliczenia/{settlement_id}?ok=zapisano")
+    return go(f"/rozliczenia/{settlement_id}?ok=rozliczenie_anulowane")
 
 
 @admin.post("/rozliczenia/{settlement_id:int}/platnosc/{payment_id:int}/anuluj", response_class=HTMLResponse)
@@ -114,4 +114,4 @@ def cancel_payment(
         settlement_id = settlements.cancel_payment(conn, user["id"], payment_id, reason)
     except UserError as error:
         return detail_view(request, conn, user, settlement_id, 400, error=str(error))
-    return go(f"/rozliczenia/{settlement_id}?ok=zapisano")
+    return go(f"/rozliczenia/{settlement_id}?ok=platnosc_anulowana")

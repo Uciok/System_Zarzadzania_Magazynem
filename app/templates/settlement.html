@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Rozliczenie {{ r.id }}{% endblock %}
+{% block back %}<a class="back" href="/rozliczenia">Wszystkie rozliczenia</a>{% endblock %}
+{% block lead %}<p>{{ state_tag(r.state) }}</p>{% endblock %}
 {% block content %}
-<h1>Rozliczenie {{ r.id }}</h1>
-<dl class="facts">
-  <div><dt>Stan</dt><dd>{{ r.state }}</dd></div>
-  <div><dt>Rodzaj</dt><dd>{{ kinds[r.kind] }}, <a href="/wazenia/{{ r.weighing_id }}">ważenie {{ r.weighing_id }}</a></dd></div>
-  <div><dt>Kontrahent</dt><dd>{{ r.partner }}</dd></div>
+<div class="split">
+<div>
+<h2>Rachunek</h2>
+<dl class="facts bill">
   {% if r.kind != "gazowanie" %}
   <div><dt>Gatunek i masa netto</dt><dd>{{ r.commodity }}, {{ r.net_kg | kg }}</dd></div>
   <div><dt>Cena za tonę</dt><dd>{{ r.price | money }} <small>{{ "kontrakt " ~ r.contract if r.contract else "bez kontraktu" }}</small></dd></div>
@@ -12,12 +15,22 @@
   {% endif %}
   {% if r.fumigation %}<div><dt>Gazowanie</dt><dd>{{ (r.fumigation if r.kind == "gazowanie" else 0 - r.fumigation) | money }}</dd></div>{% endif %}
   {% if r.deduction %}<div><dt>Inne potrącenia</dt><dd>{{ (0 - r.deduction) | money }}</dd></div>{% endif %}
-  <div><dt>{{ "Płacimy kontrahentowi" if r.we_pay else "Kontrahent płaci nam" }}</dt><dd><strong>{{ r.total | money }}</strong></dd></div>
-  <div><dt>Zapłacono</dt><dd>{{ r.paid | money }}, zostało {{ r.left | money }}</dd></div>
+  <div class="sum"><dt>{{ "Płacimy kontrahentowi" if r.we_pay else "Kontrahent płaci nam" }}</dt><dd>{{ r.total | money }}</dd></div>
+  <div><dt>Zapłacono</dt><dd>{{ r.paid | money }}</dd></div>
+  {% if not r.cancelled_at %}<div><dt>Zostało</dt><dd>{{ r.left | money }}</dd></div>{% endif %}
+</dl>
+</div>
+<div>
+<h2>Szczegóły</h2>
+<dl class="facts">
+  <div><dt>Rodzaj</dt><dd>{{ kinds[r.kind] }}, <a href="/wazenia/{{ r.weighing_id }}">ważenie {{ r.weighing_id }}</a></dd></div>
+  <div><dt>Kontrahent</dt><dd>{{ r.partner }}</dd></div>
   {% if r.notes %}<div><dt>Uwagi</dt><dd>{{ r.notes }}</dd></div>{% endif %}
   <div><dt>Wystawiono</dt><dd>{{ r.created_at | time }}, {{ r.created_name }}</dd></div>
   {% if r.cancelled_at %}<div><dt>Anulowano</dt><dd>{{ r.cancel_reason }} <small>{{ r.cancelled_at | time }}, {{ r.cancelled_name }}</small></dd></div>{% endif %}
 </dl>
+</div>
+</div>
 <h2>Płatności</h2>
 {% if payments %}
 <div class="scroll">
@@ -26,7 +39,7 @@
   <tbody>
   {% for y in payments %}
   <tr class="{{ 'off' if y.cancelled_at else '' }}">
-    <td>{{ y.paid_on | date }}</td>
+    <td class="keep">{{ y.paid_on | date }}</td>
     <td class="num">{{ y.amount | money }}</td>
     <td>{{ y.notes }}</td>
     <td>{{ y.created_name }}</td>
@@ -34,7 +47,7 @@
       <details><summary>Anuluj</summary>
       <form method="post" action="/rozliczenia/{{ r.id }}/platnosc/{{ y.id }}/anuluj">
         <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
-        <button class="small">Anuluj płatność</button>
+        <button class="small danger">Anuluj płatność</button>
       </form></details>{% endif %}</td>
   </tr>
   {% endfor %}
@@ -42,26 +55,27 @@
 </table>
 </div>
 {% else %}
-<p>Brak płatności.</p>
+<p class="muted">Brak płatności.</p>
 {% endif %}
 {% if not r.cancelled_at and r.left %}
 <form method="post" action="/rozliczenia/{{ r.id }}/platnosc" class="card after">
   <p class="muted">Wpis informuje, że płatność już się odbyła. System niczego nie przelewa.</p>
   <input type="hidden" name="form_key" value="{{ form_key }}">
+  <div class="pair">
   <label>Kwota, zł <input name="amount" value="{{ f.amount }}" inputmode="decimal" autocomplete="off" required></label>
   <label>Data płatności <input name="paid_on" type="date" value="{{ f.paid_on }}" max="{{ today }}" required></label>
+  </div>
   <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes }}" maxlength="200" placeholder="np. przelew, gotówka" autocomplete="off"></label>
   <button>Zapisz płatność</button>
 </form>
 {% endif %}
 {% if not r.cancelled_at and not r.paid %}
-<details class="after">
+<details class="more">
   <summary>Anuluj rozliczenie</summary>
   <form method="post" action="/rozliczenia/{{ r.id }}/anuluj" class="card">
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
-    <button class="small">Anuluj rozliczenie</button>
+    <button class="danger">Anuluj rozliczenie</button>
   </form>
 </details>
 {% endif %}
-<p class="after"><a href="/rozliczenia">Wszystkie rozliczenia</a></p>
 {% endblock %}

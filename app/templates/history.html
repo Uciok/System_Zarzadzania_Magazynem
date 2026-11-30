@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Ruchy{% if bin %}: {{ bin.section }} / {{ bin.name }}{% endif %}{% endblock %}
+{% block lead %}{% if bin %}<p>Stan: <strong>{{ bin.kg | kg }}</strong>. <a href="/ruchy">Pokaż wszystkie pola</a></p>{% endif %}{% endblock %}
 {% block content %}
-<h1>Ruchy{% if bin %}: {{ bin.section }} / {{ bin.name }}{% endif %}</h1>
-{% if bin %}<p>Stan: {{ bin.kg | kg }}. <a href="/ruchy">Pokaż wszystkie pola</a></p>{% endif %}
 {% if rows %}
 <div class="scroll">
 <table>
@@ -9,11 +10,11 @@
   <tbody>
   {% for r in rows %}
   <tr>
-    <td>{{ r.created_at | time }}</td>
+    <td class="keep">{{ r.created_at | time }}</td>
     <td>{{ kinds.get(r.kind, r.kind) }}</td>
-    <td>{{ r.section }} / {{ r.bin }}</td>
-    <td>{{ r.commodity }}</td>
-    <td class="num">{{ r.kg | kg(true) }}</td>
+    <td class="keep">{{ r.section }} / {{ r.bin }}</td>
+    <td>{{ grain(r.commodity_id, r.commodity) }}</td>
+    <td class="num"><strong>{{ r.kg | kg(true) }}</strong></td>
     <td>{{ r.reason }}</td>
     <td>{{ r.user }}</td>
   </tr>
@@ -23,6 +24,6 @@
 </div>
 {% if more %}<p><a href="/ruchy?przed={{ more }}{% if bin %}&amp;pole={{ bin.id }}{% endif %}">Starsze ruchy</a></p>{% endif %}
 {% else %}
-<p>Brak ruchów.</p>
+<div class="empty"><p>Nie ma jeszcze ruchów. Pojawią się po zamknięciu ważenia, przesunięciu albo korekcie.</p></div>
 {% endif %}
 {% endblock %}

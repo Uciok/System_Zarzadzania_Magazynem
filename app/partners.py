@@ -4,8 +4,19 @@ import sqlite3
 from .db import text_key, transaction
 from .errors import UserError
 
+KINDS = {  # wybór w formularzu -> (dostawca, odbiorca)
+    "dostawca": (1, 0), "odbiorca": (0, 1), "oba": (1, 1),
+}
 ROLES = {"dostawcy": "is_supplier", "odbiorcy": "is_recipient"}
 LIMITS = {"name": 150, "street": 120, "postal_code": 12, "city": 80, "phone": 40, "email": 120, "notes": 500}
+
+
+class Duplicate(UserError):
+    """Taki kontrahent już jest w bazie."""
+
+    def __init__(self, text: str, row):
+        super().__init__(text)
+        self.row = row
 
 
 def parse_nip(text: str) -> str | None:
@@ -48,11 +59,11 @@ def save(conn, data: dict, partner_id: int | None = None) -> None:
             raise UserError("Jedno z pól jest za długie.")
     if not values["name"]:
         raise UserError("Podaj nazwę albo imię i nazwisko.")
-    if not (data["is_supplier"] or data["is_recipient"]):
-        raise UserError("Zaznacz, czy to dostawca, czy odbiorca.")
+    if data["role"] not in KINDS:
+        raise UserError("Zaznacz, czy to dostawca, odbiorca, czy jedno i drugie.")
     if values["email"] and ("@" not in values["email"] or " " in values["email"]):
         raise UserError("Adres e-mail jest nieprawidłowy.")
-    values["is_supplier"], values["is_recipient"] = int(data["is_supplier"]), int(data["is_recipient"])
+    values["is_supplier"], values["is_recipient"] = KINDS[data["role"]]
     values["nip"] = parse_nip(data["nip"])
     values["name_key"], values["city_key"] = text_key(values["name"]), text_key(values["city"])
 
@@ -72,8 +83,34 @@ def save(conn, data: dict, partner_id: int | None = None) -> None:
                 )
     except sqlite3.IntegrityError as error:
         if "partners.nip" in str(error):
-            raise UserError("Kontrahent z tym numerem NIP już istnieje.")
-        raise UserError("Kontrahent o tej nazwie z tej miejscowości już istnieje.")
+            row = conn.execute("SELECT * FROM partners WHERE nip = ?", (values["nip"],)).fetchone()
+            raise Duplicate("Kontrahent z tym numerem NIP już istnieje.", row)
+        row = conn.execute(
+            "SELECT * FROM partners WHERE name_key = ? AND city_key = ?", (values["name_key"], values["city_key"])
+        ).fetchone()
+        raise Duplicate("Kontrahent o tej nazwie z tej miejscowości już istnieje.", row)
+
+
+def role_of(row) -> str:
+    return next(k for k, v in KINDS.items() if v == (row["is_supplier"], row["is_recipient"]))
+
+
+def missing_role(row, role: str) -> str | None:
+    """Rola z formularza, której istniejący kontrahent jeszcze nie ma."""
+    if not row["active"] or role not in KINDS or role_of(row) in ("oba", role):
+        return None
+    return "odbiorca" if row["is_supplier"] else "dostawca"
+
+
+def add_role(conn, partner_id: int, role: str) -> None:
+    """Dodaje rolę, nie ruszając pozostałych danych."""
+    if role not in ("dostawca", "odbiorca"):
+        raise UserError("Nie ma takiej roli.")
+    with transaction(conn):
+        if not get(conn, partner_id)["active"]:
+            raise UserError("Ten kontrahent jest wyłączony.")
+        column = "is_supplier" if role == "dostawca" else "is_recipient"
+        conn.execute(f"UPDATE partners SET {column} = 1 WHERE id = ?", (partner_id,))
 
 
 def set_active(conn, partner_id: int, active: bool) -> None:

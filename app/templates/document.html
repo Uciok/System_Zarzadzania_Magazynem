@@ -8,8 +8,10 @@
 {% if x.phone %}<br>tel. {{ x.phone }}{% endif %}
 {% endmacro %}
 {% set incoming = c.direction == "przyjecie" %}
+{% block top %}
+<div class="head noprint"><div class="links"><a href="/dokumenty">Wszystkie dokumenty</a> <a href="/wazenia/{{ d.weighing_id }}">Ważenie {{ d.weighing_id }}</a></div><button type="button" id="print">Drukuj</button></div>
+{% endblock %}
 {% block content %}
-<p class="noprint links"><button type="button" id="print">Drukuj</button> <a href="/wazenia/{{ d.weighing_id }}">Ważenie {{ d.weighing_id }}</a> <a href="/dokumenty">Wszystkie dokumenty</a></p>
 <article class="sheet">
   {% if d.void is not none %}<p class="void">ANULOWANY: {{ d.void }}</p>{% endif %}
   <div class="top">
@@ -25,8 +27,8 @@
   <table>
     <thead><tr><th>Ważenie</th><th>Data i godzina</th><th>Osoba</th><th class="num">Masa</th></tr></thead>
     <tbody>
-      <tr><td>Brutto (pełny pojazd)</td><td>{{ c.gross.at | time }}</td><td>{{ c.gross.user }}</td><td class="num">{{ c.gross.kg | kg }}</td></tr>
-      <tr><td>Tara (pusty pojazd)</td><td>{{ c.tare.at | time }}</td><td>{{ c.tare.user }}</td><td class="num">{{ c.tare.kg | kg }}</td></tr>
+      <tr><td>Brutto (pełny pojazd)</td><td class="keep">{{ c.gross.at | time }}</td><td>{{ c.gross.user }}</td><td class="num">{{ c.gross.kg | kg }}</td></tr>
+      <tr><td>Tara (pusty pojazd)</td><td class="keep">{{ c.tare.at | time }}</td><td>{{ c.tare.user }}</td><td class="num">{{ c.tare.kg | kg }}</td></tr>
       <tr class="sum"><td colspan="3"><strong>Netto</strong></td><td class="num"><strong>{{ c.net_kg | kg }}</strong></td></tr>
     </tbody>
   </table>
@@ -43,12 +45,12 @@
   <div class="signs"><div>{{ "wydał (dostawca / kierowca)" if incoming else "wydał (magazyn)" }}</div><div>{{ "przyjął (magazyn)" if incoming else "odebrał (odbiorca / kierowca)" }}</div></div>
 </article>
 {% if user.is_admin and not d.cancelled_at %}
-<details class="after noprint">
+<details class="more noprint">
   <summary>Anuluj dokument</summary>
   <form method="post" action="/dokumenty/{{ d.id }}/anuluj" class="card">
     <p>Numer zostanie zajęty. Dla ważenia będzie można wystawić nowy dokument z aktualnymi danymi.</p>
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
-    <button class="small">Anuluj dokument</button>
+    <button class="danger">Anuluj dokument</button>
   </form>
 </details>
 {% endif %}

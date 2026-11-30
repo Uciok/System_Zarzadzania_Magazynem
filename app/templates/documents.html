@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
+{% block heading %}Dokumenty{% endblock %}
+{% block lead %}<p class="muted">Dokument wystawiasz na stronie zamkniętego ważenia.</p>{% endblock %}
 {% block content %}
-<h1>Dokumenty</h1>
-<p class="muted">Dokument wystawiasz na stronie zamkniętego ważenia.</p>
 <form class="filters" method="get">
   <label>Rodzaj
     <select name="rodzaj">
@@ -19,10 +20,10 @@
   {% for d in rows %}
   <tr class="{{ 'off' if d.void is not none else '' }}">
     <td><a href="/dokumenty/{{ d.id }}">{{ d.number }}</a></td>
-    <td>{{ d.created_at | time }}</td>
+    <td class="keep">{{ d.created_at | time }}</td>
     <td>{{ d.partner }}</td>
     <td><a href="/wazenia/{{ d.weighing_id }}">{{ d.weighing_id }}</a></td>
-    <td>{{ "Anulowany" if d.void is not none else "Ważny" }}</td>
+    <td>{% if d.void is not none %}Anulowany{% else %}<span class="tag ok">Ważny</span>{% endif %}</td>
   </tr>
   {% endfor %}
   </tbody>
@@ -30,6 +31,6 @@
 </div>
 {% if more %}<p><a href="/dokumenty?przed={{ more }}&amp;rodzaj={{ kind | urlencode }}">Starsze dokumenty</a></p>{% endif %}
 {% else %}
-<p>Brak dokumentów.</p>
+<div class="empty"><p>{{ "Nie ma dokumentów tego rodzaju." if kind else "Nie ma jeszcze dokumentów." }} Otwórz zamknięte ważenie i wystaw kwit, PZ albo WZ.</p><p><a href="/wazenia">Przejdź do ważeń</a></p></div>
 {% endif %}
 {% endblock %}

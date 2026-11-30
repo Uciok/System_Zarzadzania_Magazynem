@@ -115,7 +115,7 @@ def test_content_is_frozen(server, conn, firm):  # noqa: F811
     d = issued(server, intake(server, firm["A"]), "PZ")
     server.post("/firma", data={**FIRM, "name": "Nowa Firma"})
     server.post(f"/kontrahenci/{row_id('partners', 'Rolnik Testowy')}",
-                data={"name": "Zmieniony", "is_supplier": "true"})
+                data={"name": "Zmieniony", "role": "dostawca"})
     html = server.get(f"/dokumenty/{d}").text
     sheet = html.split("<article")[1]
     assert "Firma Testowa" in sheet and "Rolnik Testowy" in sheet and "Nowa Firma" not in sheet
