@@ -35,6 +35,14 @@
   <div><dt>Pole</dt><dd>{{ w.section }} / {{ w.bin }}</dd></div>
   {% endif %}
   {% if w.end_at %}<div><dt>Powód</dt><dd>{{ w.end_reason }} <small>{{ w.end_at | time }}, {{ w.end_user }}</small></dd></div>{% endif %}
+  {% if documents %}
+  <div><dt>Dokumenty</dt><dd>
+    {% for d in documents %}
+    {% if d.id %}<a href="/dokumenty/{{ d.id }}">{{ d.number }}</a>
+    {% else %}<form method="post" action="/wazenia/{{ w.id }}/dokument" class="inline"><button class="small" name="type" value="{{ d.type }}">Wystaw {{ document_types[d.type] }}</button></form>{% endif %}
+    {% endfor %}
+  </dd></div>
+  {% endif %}
   {% if settlement %}<div><dt>Rozliczenie</dt><dd><a href="{{ settlement.url }}">{{ settlement.text }}</a></dd></div>{% endif %}
 </dl>
 

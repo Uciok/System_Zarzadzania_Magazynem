@@ -37,7 +37,7 @@ details form { margin-bottom: 10px; }
 .totals dt { color: #5c6356; }
 .totals dd { margin: 0; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stock { font-size: 20px; font-variant-numeric: tabular-nums; }
-.links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
+.links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cancel { margin-left: 14px; }
 a { color: var(--accent); }
@@ -59,3 +59,20 @@ tr.off { color: #5c6356; }
 strong.bad { font-weight: 600; }
 progress { width: 160px; accent-color: var(--accent); vertical-align: middle; }
 .filters .check { align-self: end; margin-bottom: 24px; }
+.inline { display: inline; }
+.sheet { max-width: 800px; padding: 32px; background: #fff; border: 1px solid var(--line); }
+.sheet h1 { font-size: 22px; margin: 0 0 4px; }
+.sheet .top, .sheet .parties, .sheet .signs { display: flex; flex-wrap: wrap; gap: 20px 40px; justify-content: space-between; margin-bottom: 24px; }
+.sheet .right { text-align: right; }
+.sheet .parties > div { flex: 1 1 240px; }
+.sheet .signs { margin: 64px 0 0; }
+.sheet .signs > div { flex: 0 1 260px; padding-top: 4px; text-align: center; font-size: 13px; border-top: 1px solid var(--ink); }
+.void { padding: 8px 12px; margin: 0 0 20px; font-weight: 700; color: var(--bad); border: 2px solid var(--bad); }
+@media print {
+  @page { size: A4; margin: 15mm; }
+  header, .noprint, .note { display: none !important; }
+  body { background: #fff; font-size: 12pt; }
+  main { max-width: none; padding: 0; }
+  .sheet { max-width: none; padding: 0; border: 0; }
+  .sheet, .sheet tr { break-inside: avoid; }
+}

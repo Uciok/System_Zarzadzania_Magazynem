@@ -1,6 +1,6 @@
 # System zarządzania magazynem zbożowym: plan krok po kroku
 
-Wersja 2.20, 30.11.2026. Prowizoryczna aplikacja. **Stan: kroki 1–10 zamknięte, krok 11 w toku.** Zmiany ustaleń są zgłaszane w trakcie budowy.
+Wersja 2.21, 30.11.2026. Prowizoryczna aplikacja. **Stan: kroki 1–10 zamknięte, krok 11 zrobiony, czeka na akceptację.** Zmiany ustaleń są zgłaszane w trakcie budowy.
 
 Wcześniejszy, obszerny plan z monitoringiem (`docs/PLAN-pelny.md`) i szkic (`docs/szkic-magazynu.jpg`) są tylko lokalnie, poza repozytorium.
 

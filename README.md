@@ -14,11 +14,11 @@ Gotowe:
 - ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza),
 - badanie zboża, odmowa przyjęcia, gazowanie i zwrot,
 - kontrakty zakupu i sprzedaży z realizacją,
-- rozliczenia i ewidencja płatności (bez VAT i faktur).
+- rozliczenia i ewidencja płatności (bez VAT i faktur),
+- dokumenty do druku: kwit wagowy, PZ, WZ.
 
 W planie:
 
-- dokumenty do druku: kwit wagowy, PZ, WZ,
 - MCP do odczytu danych.
 
 ## Technologia
@@ -85,5 +85,6 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/intake.py` | badanie, gazowanie, zwrot |
 | `app/contracts.py`, `app/contract_pages.py` | kontrakty i ich strony |
 | `app/settlements.py`, `app/settlement_pages.py` | rozliczenia, płatności i ich strony |
+| `app/documents.py`, `app/document_pages.py` | dokumenty, dane firmy i ich strony |
 | `app/templates`, `app/static` | szablony stron i wygląd |
 | `tests` | testy automatyczne |

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ d.number }}{% endblock %}
+{% macro party(x) %}
+<strong>{{ x.name }}</strong>
+{% if x.street %}<br>{{ x.street }}{% endif %}
+{% if x.postal_code or x.city %}<br>{{ x.postal_code }} {{ x.city }}{% endif %}
+{% if x.nip %}<br>NIP {{ x.nip }}{% endif %}
+{% if x.phone %}<br>tel. {{ x.phone }}{% endif %}
+{% endmacro %}
+{% set incoming = c.direction == "przyjecie" %}
+{% block content %}
+<p class="noprint links"><button type="button" id="print">Drukuj</button> <a href="/wazenia/{{ d.weighing_id }}">Ważenie {{ d.weighing_id }}</a> <a href="/dokumenty">Wszystkie dokumenty</a></p>
+<article class="sheet">
+  {% if d.void is not none %}<p class="void">ANULOWANY: {{ d.void }}</p>{% endif %}
+  <div class="top">
+    <div>{{ party(c.company) }}</div>
+    <div class="right"><h1>{{ title }}</h1>nr <strong>{{ d.number }}</strong><br>wystawiono {{ c.issued_at | time }}</div>
+  </div>
+  <div class="parties">
+    <div><small>{{ "Dostawca" if incoming else "Odbiorca" }}</small><br>{{ party(c.partner) }}</div>
+    <div><small>Pojazd</small><br>{{ c.vehicle }}{% if c.driver %}<br>kierowca: {{ c.driver }}{% endif %}{% if c.contract %}<br>kontrakt: {{ c.contract }}{% endif %}</div>
+  </div>
+  {% if d.type == "KW" %}
+  <p>Towar: <strong>{{ c.commodity }}</strong>, {{ "przyjęcie" if incoming else "wydanie" }}{% if c.moisture is not none %}, wilgotność {{ c.moisture | percent }}{% endif %}</p>
+  <table>
+    <thead><tr><th>Ważenie</th><th>Data i godzina</th><th>Osoba</th><th class="num">Masa</th></tr></thead>
+    <tbody>
+      <tr><td>Brutto (pełny pojazd)</td><td>{{ c.gross.at | time }}</td><td>{{ c.gross.user }}</td><td class="num">{{ c.gross.kg | kg }}</td></tr>
+      <tr><td>Tara (pusty pojazd)</td><td>{{ c.tare.at | time }}</td><td>{{ c.tare.user }}</td><td class="num">{{ c.tare.kg | kg }}</td></tr>
+      <tr class="sum"><td colspan="3"><strong>Netto</strong></td><td class="num"><strong>{{ c.net_kg | kg }}</strong></td></tr>
+    </tbody>
+  </table>
+  <p><small>Masa wpisana ręcznie z wyświetlacza wagi. Ważenie nr {{ c.weighing_id }}.</small></p>
+  {% else %}
+  <table>
+    <thead><tr><th>Lp.</th><th>Towar</th><th>Pole</th>{% if c.moisture is not none %}<th>Wilgotność</th>{% endif %}<th>Jm.</th><th class="num">Ilość netto</th></tr></thead>
+    <tbody><tr><td>1</td><td>{{ c.commodity }}</td><td>{{ c.bin }}</td>{% if c.moisture is not none %}<td>{{ c.moisture | percent }}</td>{% endif %}<td>kg</td><td class="num"><strong>{{ c.net_kg | kg }}</strong></td></tr></tbody>
+  </table>
+  <p><small>Brutto {{ c.gross.kg | kg }}, tara {{ c.tare.kg | kg }}. Ważenie nr {{ c.weighing_id }} z {{ (c.tare.at if incoming else c.gross.at) | time }}.</small></p>
+  {% endif %}
+  {% if c.notes %}<p>Uwagi: {{ c.notes }}</p>{% endif %}
+  <p>Wystawca: {{ c.issued_by }}</p>
+  <div class="signs"><div>{{ "wydał (dostawca / kierowca)" if incoming else "wydał (magazyn)" }}</div><div>{{ "przyjął (magazyn)" if incoming else "odebrał (odbiorca / kierowca)" }}</div></div>
+</article>
+{% if user.is_admin and not d.cancelled_at %}
+<details class="after noprint">
+  <summary>Anuluj dokument</summary>
+  <form method="post" action="/dokumenty/{{ d.id }}/anuluj" class="card">
+    <p>Numer zostanie zajęty. Dla ważenia będzie można wystawić nowy dokument z aktualnymi danymi.</p>
+    <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
+    <button class="small">Anuluj dokument</button>
+  </form>
+</details>
+{% endif %}
+<script src="/static/print.js" defer></script>
+{% endblock %}

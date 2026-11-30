@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dane firmy</h1>
+<p>Te dane trafiają do nagłówka nowych dokumentów. Wystawione wcześniej się nie zmieniają.</p>
+<form method="post" class="card">
+  <label>Nazwa <input name="name" value="{{ f.name or '' }}" maxlength="150" autocomplete="organization" required></label>
+  <label>NIP (nieobowiązkowo) <input name="nip" value="{{ f.nip or '' }}" maxlength="20" autocomplete="off"></label>
+  <label>Ulica i numer <input name="street" value="{{ f.street or '' }}" maxlength="150" autocomplete="off" required></label>
+  <label>Kod pocztowy <input name="postal_code" value="{{ f.postal_code or '' }}" maxlength="12" autocomplete="off" required></label>
+  <label>Miejscowość <input name="city" value="{{ f.city or '' }}" maxlength="150" autocomplete="off" required></label>
+  <label>Telefon (nieobowiązkowo) <input name="phone" value="{{ f.phone or '' }}" maxlength="40" autocomplete="off"></label>
+  <button>Zapisz</button>
+</form>
+{% endblock %}

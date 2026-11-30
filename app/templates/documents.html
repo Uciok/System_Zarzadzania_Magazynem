@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Dokumenty</h1>
+<p class="muted">Dokument wystawiasz na stronie zamkniętego ważenia.</p>
+<form class="filters" method="get">
+  <label>Rodzaj
+    <select name="rodzaj">
+      <option value="">Wszystkie</option>
+      {% for key, name in types.items() %}<option value="{{ key }}" {{ "selected" if kind == key }}>{{ name | capitalize if key == "KW" else name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="small">Pokaż</button>
+</form>
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Numer</th><th>Data</th><th>Kontrahent</th><th>Ważenie</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for d in rows %}
+  <tr class="{{ 'off' if d.void is not none else '' }}">
+    <td><a href="/dokumenty/{{ d.id }}">{{ d.number }}</a></td>
+    <td>{{ d.created_at | time }}</td>
+    <td>{{ d.partner }}</td>
+    <td><a href="/wazenia/{{ d.weighing_id }}">{{ d.weighing_id }}</a></td>
+    <td>{{ "Anulowany" if d.void is not none else "Ważny" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if more %}<p><a href="/dokumenty?przed={{ more }}&amp;rodzaj={{ kind | urlencode }}">Starsze dokumenty</a></p>{% endif %}
+{% else %}
+<p>Brak dokumentów.</p>
+{% endif %}
+{% endblock %}

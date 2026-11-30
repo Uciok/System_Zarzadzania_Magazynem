@@ -16,10 +16,11 @@
       <a href="/wazenia">Ważenia</a>
       <a href="/kontrakty">Kontrakty</a>
       {% if user.is_admin %}<a href="/rozliczenia">Rozliczenia</a>{% endif %}
+      <a href="/dokumenty">Dokumenty</a>
       <a href="/ruchy">Ruchy</a>
       <a href="/kontrahenci">Kontrahenci</a>
       <a href="/gatunki">Gatunki</a>
-      {% if user.is_admin %}<a href="/konta">Konta</a>{% endif %}
+      {% if user.is_admin %}<a href="/firma">Firma</a> <a href="/konta">Konta</a>{% endif %}
       <a href="/haslo">Zmień hasło</a>
       <span>{{ user.name }}</span>
       <form method="post" action="/wyloguj"><button class="plain">Wyloguj</button></form>

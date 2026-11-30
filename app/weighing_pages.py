@@ -4,7 +4,7 @@ import time
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 
-from . import auth, contracts, db, intake, settlements, warehouse, weighings
+from . import auth, contracts, db, documents, intake, settlements, warehouse, weighings
 from .errors import UserError
 from .web import go, page
 
@@ -37,6 +37,7 @@ def detail_view(request, conn, user, weighing_id, status=200, **context):
         request, "weighing.html", status, user=user, w=row, title=weighings.DIRECTIONS[row["direction"]],
         labels=weighings.LABELS[row["direction"]], statuses=weighings.STATUSES,
         bins=weighings.bins_for(conn, row) if row["status"] == "otwarte" else [],
+        documents=documents.for_weighing(conn, row), document_types=documents.TYPES,
         settlement=settlements.for_weighing(conn, row) if user["is_admin"] else None,
         contract=contracts.get(conn, row["contract_id"]) if row["contract_id"] else None,
         contracts=contracts.for_weighing(conn, row["direction"], row) if row["status"] == "otwarte" else [],

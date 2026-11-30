@@ -51,6 +51,7 @@ MESSAGES = {
     "gazowanie_start": "Gazowanie rozpoczęte.",
     "gazowanie_koniec": "Koniec gazowania potwierdzony. Pojazd wraca na wagę.",
     "zwrot": "Zwrot do dostawcy zapisany.",
+    "dokument": "Dokument wystawiony.",
     "wazenie1": "Ważenie 1 zapisane. Można wpuścić na wagę następny pojazd.",
 }
 

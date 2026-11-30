@@ -323,6 +323,43 @@ CREATE TRIGGER IF NOT EXISTS settled_weighing_stays BEFORE UPDATE ON weighings
 WHEN NEW.status <> OLD.status
  AND EXISTS (SELECT 1 FROM settlements WHERE weighing_id = OLD.id AND cancelled_at IS NULL)
 BEGIN SELECT RAISE(ABORT, 'ważenie jest rozliczone'); END;
+
+CREATE TABLE IF NOT EXISTS company (
+    id          INTEGER PRIMARY KEY CHECK (id = 1),
+    name        TEXT NOT NULL,
+    nip         TEXT,
+    street      TEXT NOT NULL,
+    postal_code TEXT NOT NULL,
+    city        TEXT NOT NULL,
+    phone       TEXT NOT NULL DEFAULT ''
+);
+-- Treść dokumentu jest zapisana w chwili wystawienia i późniejsze zmiany danych jej nie ruszają.
+CREATE TABLE IF NOT EXISTS documents (
+    id            INTEGER PRIMARY KEY,
+    type          TEXT NOT NULL CHECK (type IN ('KW', 'PZ', 'WZ')),
+    year          INTEGER NOT NULL,
+    seq           INTEGER NOT NULL CHECK (seq > 0),
+    weighing_id   INTEGER NOT NULL REFERENCES weighings(id),
+    content       TEXT NOT NULL,
+    created_at    INTEGER NOT NULL,
+    created_by    INTEGER NOT NULL REFERENCES users(id),
+    cancelled_at  INTEGER,
+    cancelled_by  INTEGER REFERENCES users(id),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    UNIQUE (type, year, seq)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_document ON documents (type, weighing_id) WHERE cancelled_at IS NULL;
+CREATE TRIGGER IF NOT EXISTS document_matches_weighing BEFORE INSERT ON documents
+WHEN NOT EXISTS (SELECT 1 FROM weighings w WHERE w.id = NEW.weighing_id AND w.status = 'zamkniete'
+    AND (NEW.type = 'KW' OR w.direction = CASE NEW.type WHEN 'PZ' THEN 'przyjecie' ELSE 'wydanie' END))
+BEGIN SELECT RAISE(ABORT, 'dokument nie pasuje do ważenia'); END;
+CREATE TRIGGER IF NOT EXISTS document_is_final BEFORE UPDATE ON documents
+WHEN OLD.cancelled_at IS NOT NULL OR NEW.cancelled_at IS NULL OR NEW.type <> OLD.type OR NEW.year <> OLD.year
+  OR NEW.seq <> OLD.seq OR NEW.weighing_id <> OLD.weighing_id OR NEW.content <> OLD.content
+  OR NEW.created_at <> OLD.created_at OR NEW.created_by <> OLD.created_by
+BEGIN SELECT RAISE(ABORT, 'dokumentu się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS documents_no_delete BEFORE DELETE ON documents
+BEGIN SELECT RAISE(ABORT, 'dokumentów się nie usuwa'); END;
 """
 
 SECTIONS = [
