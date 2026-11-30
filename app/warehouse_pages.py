@@ -40,21 +40,24 @@ def commodities_page(request: Request, user=Depends(auth.current_user), conn=Dep
 
 
 @admin.post("/gatunki", response_class=HTMLResponse)
-def add_commodity(request: Request, name: str = Form(""), user=Depends(auth.admin_user), conn=Depends(db.get_db)):
+def add_commodity(
+    request: Request, name: str = Form(""), max_moisture: str = Form("14"),
+    user=Depends(auth.admin_user), conn=Depends(db.get_db),
+):
     try:
-        warehouse.save_commodity(conn, name)
+        warehouse.save_commodity(conn, name, max_moisture)
     except UserError as error:
-        return commodities_view(request, conn, user, 400, error=str(error), new_name=name)
+        return commodities_view(request, conn, user, 400, error=str(error), new_name=name, new_limit=max_moisture)
     return go("/gatunki?ok=zapisano")
 
 
 @admin.post("/gatunki/{commodity_id}", response_class=HTMLResponse)
-def rename_commodity(
-    request: Request, commodity_id: int, name: str = Form(""),
+def update_commodity(
+    request: Request, commodity_id: int, name: str = Form(""), max_moisture: str = Form(""),
     user=Depends(auth.admin_user), conn=Depends(db.get_db),
 ):
     try:
-        warehouse.save_commodity(conn, name, commodity_id)
+        warehouse.save_commodity(conn, name, max_moisture, commodity_id)
     except UserError as error:
         return commodities_view(request, conn, user, 400, error=str(error))
     return go("/gatunki?ok=zapisano")

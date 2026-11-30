@@ -6,30 +6,62 @@
   <a class="button" href="/wazenia/nowe/przyjecie">Nowe przyjęcie</a>
   <a class="button" href="/wazenia/nowe/wydanie">Nowe wydanie</a>
 </p>
-<h2>Czekają na ważenie 2{% if open %} ({{ open | length }}){% endif %}</h2>
-{% if open %}
+{% macro open_table(rows, action) %}
 <div class="scroll">
 <table>
   <thead><tr><th>Nr</th><th>Rodzaj</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th class="num">Ważenie 1</th><th>Od</th><th></th></tr></thead>
   <tbody>
-  {% for w in open %}
+  {% for w in rows %}
   <tr>
-    <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
+    <td>{{ w.id }}</td>
     <td>{{ directions[w.direction] }}</td>
-    <td><a href="/wazenia/{{ w.id }}">{{ w.vehicle }}</a></td>
+    <td>{{ w.vehicle }}</td>
     <td>{{ w.partner }}</td>
     <td>{{ w.commodity }}</td>
     <td class="num">{{ w.first_kg | kg }}</td>
     <td>{{ w.first_at | time }}</td>
-    <td><a href="/wazenia/{{ w.id }}">Ważenie 2</a></td>
+    <td><a href="/wazenia/{{ w.id }}">{{ action }}</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
-{% else %}
-<p>Żaden pojazd nie czeka.</p>
+{% endmacro %}
+{% set exam = open | selectattr("stage", "equalto", "badanie") | list %}
+{% set back = open | selectattr("stage", "equalto", "powrot") | list %}
+{% set second = open | selectattr("stage", "equalto", "wazenie2") | list %}
+{% if exam %}
+<h2>Czekają na badanie ({{ exam | length }})</h2>
+{{ open_table(exam, "Badanie") }}
 {% endif %}
+{% if gassing %}
+<h2>Gazowanie ({{ gassing | length }})</h2>
+<div class="scroll">
+<table>
+  <thead><tr><th>Nr</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th>Początek</th><th>Planowany koniec</th><th>Odpowiada</th><th></th></tr></thead>
+  <tbody>
+  {% for g in gassing %}
+  <tr>
+    <td>{{ g.id }}</td>
+    <td>{{ g.vehicle }}</td>
+    <td>{{ g.partner }}</td>
+    <td>{{ g.commodity }}</td>
+    <td>{{ g.started_at | time if g.started_at else "Nie rozpoczęto" }}</td>
+    <td>{% if g.planned_end %}{{ g.planned_end | time }}{% if g.planned_end <= now %} <strong>(minął)</strong>{% endif %}{% endif %}</td>
+    <td>{{ g.responsible or "" }}</td>
+    <td><a href="/wazenia/{{ g.id }}">{{ "Koniec" if g.started_at else "Rozpocznij" }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% if back %}
+<h2>Po gazowaniu, wracają na wagę ({{ back | length }})</h2>
+{{ open_table(back, "Ważenie 1") }}
+{% endif %}
+<h2>Czekają na ważenie 2{% if second %} ({{ second | length }}){% endif %}</h2>
+{% if second %}{{ open_table(second, "Ważenie 2") }}{% else %}<p>Żaden pojazd nie czeka.</p>{% endif %}
 {% endif %}
 <h2>Zakończone</h2>
 {% if rows %}

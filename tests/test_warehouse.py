@@ -36,7 +36,7 @@ def test_sections_and_commodities_are_there(server):
 def test_add_rename_and_disable_commodity(server):
     assert server.post("/gatunki", data={"name": "Kukurydza"}).status_code == 303
     cid = row_id("commodities", "kukurydza")
-    assert server.post(f"/gatunki/{cid}", data={"name": "Kukurydza sucha"}).status_code == 303
+    assert server.post(f"/gatunki/{cid}", data={"name": "Kukurydza sucha", "max_moisture": "13,5"}).status_code == 303
     assert "Kukurydza sucha" in server.get("/").text
     switch(server, f"/gatunki/{cid}/aktywny", False)
     assert "Kukurydza sucha" not in server.get("/").text
@@ -74,7 +74,7 @@ def test_used_commodity_cannot_be_disabled(server):
 
 @pytest.mark.parametrize("path,data", [
     ("/sekcje/99/pola", {"name": "x"}), ("/pola/99", {"name": "x"}), ("/pola/99/aktywne", {"active": "false"}),
-    ("/gatunki/99", {"name": "x"}), ("/gatunki/99/aktywny", {"active": "false"}),
+    ("/gatunki/99", {"name": "x", "max_moisture": "14"}), ("/gatunki/99/aktywny", {"active": "false"}),
     ("/sekcje/1/pola", {"name": "x", "commodity_id": "99"}), ("/sekcje/1/pola", {"name": "x", "commodity_id": "abc"}),
 ])
 def test_missing_rows(server, path, data):
@@ -88,7 +88,7 @@ def test_worker_can_look_but_not_change(server, computer):
     log_in(other, "żaneta")
     for path in ("/", "/gatunki"):
         html = other.get(path).text
-        assert other.get(path).status_code == 200 and "Dodaj" not in html and "Zmień nazwę" not in html
+        assert other.get(path).status_code == 200 and "Dodaj" not in html and "Zmień</summary>" not in html
     assert "Pole 1" in other.get("/").text
     for path in ("/gatunki", "/gatunki/1", "/gatunki/1/aktywny", "/sekcje/1/pola", "/pola/1", "/pola/1/aktywne"):
         assert other.post(path, data={"name": "x", "active": "false"}).status_code == 403

@@ -7,7 +7,10 @@ from .db import transaction
 from .errors import UserError
 
 DIRECTIONS = {"przyjecie": "Przyjęcie", "wydanie": "Wydanie"}
-STATUSES = {"otwarte": "Otwarte", "zamkniete": "Zamknięte", "anulowane": "Anulowane", "wycofane": "Wycofane"}
+STATUSES = {
+    "otwarte": "Otwarte", "zamkniete": "Zamknięte", "anulowane": "Anulowane", "wycofane": "Wycofane",
+    "odmowa": "Odmowa przyjęcia", "zwrot": "Zwrot do dostawcy",
+}
 # przyjęcie: pełny pojazd, potem pusty; wydanie: pusty, potem pełny
 LABELS = {
     "przyjecie": ("Ważenie 1, pełny pojazd (brutto)", "Ważenie 2, pusty pojazd (tara)"),
@@ -19,9 +22,10 @@ PAGE = 50
 
 QUERY = """
     SELECT w.*, p.name AS partner, c.name AS commodity, b.name AS bin, s.code AS section,
-           u1.name AS first_user, u2.name AS second_user, u3.name AS end_user
+           u0.name AS initial_user, u1.name AS first_user, u2.name AS second_user, u3.name AS end_user
     FROM weighings w JOIN partners p ON p.id = w.partner_id JOIN commodities c ON c.id = w.commodity_id
     JOIN users u1 ON u1.id = w.first_user_id
+    LEFT JOIN users u0 ON u0.id = w.initial_user_id
     LEFT JOIN users u2 ON u2.id = w.second_user_id LEFT JOIN users u3 ON u3.id = w.end_user_id
     LEFT JOIN bins b ON b.id = w.bin_id LEFT JOIN sections s ON s.id = b.section_id
 """
@@ -61,7 +65,7 @@ def bins_for(conn, weighing):
     return [r for r in rows if r["kg"] or weighing["direction"] == "przyjecie"]
 
 
-def _vehicle_kg(text: str) -> int:
+def vehicle_kg(text: str) -> int:
     kg = stock.parse_kg(text)
     if kg > MAX_VEHICLE_KG:
         raise UserError("Masa pojazdu jest za duża. Sprawdź, czy nie ma pomyłki.")
@@ -78,7 +82,7 @@ def _vehicle(text: str) -> tuple[str, str]:
     return vehicle, vehicle_key
 
 
-def _text(text: str, limit: int) -> str:
+def clean_text(text: str, limit: int) -> str:
     text = " ".join(text.split())
     if len(text) > limit:
         raise UserError("Jedno z pól jest za długie.")
@@ -90,8 +94,8 @@ def start(conn, user_id: int, direction: str, data: dict) -> int:
     if direction not in DIRECTIONS:
         raise UserError("Nie ma takiego rodzaju ważenia.")
     vehicle, vehicle_key = _vehicle(data["vehicle"])
-    first_kg = _vehicle_kg(data["first_kg"])
-    driver, notes = _text(data["driver"], 100), _text(data["notes"], 300)
+    first_kg = vehicle_kg(data["first_kg"])
+    driver, notes = clean_text(data["driver"], 100), clean_text(data["notes"], 300)
     if not 16 <= len(data["form_key"]) <= 64:
         raise UserError("Odśwież stronę i spróbuj ponownie.")
     with transaction(conn):
@@ -106,9 +110,9 @@ def start(conn, user_id: int, direction: str, data: dict) -> int:
             raise UserError("Wybierz gatunek.")
         try:
             return conn.execute(
-                "INSERT INTO weighings (form_key, direction, partner_id, commodity_id, vehicle, vehicle_key, driver,"
-                " notes, first_kg, first_at, first_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (data["form_key"], direction, partner["id"], commodity["id"], vehicle, vehicle_key, driver, notes,
+                "INSERT INTO weighings (form_key, direction, stage, partner_id, commodity_id, vehicle, vehicle_key, driver,"
+                " notes, first_kg, first_at, first_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (data["form_key"], direction, "badanie" if direction == "przyjecie" else "wazenie2", partner["id"], commodity["id"], vehicle, vehicle_key, driver, notes,
                  first_kg, int(time.time()), user_id),
             ).lastrowid
         except sqlite3.IntegrityError:
@@ -117,13 +121,15 @@ def start(conn, user_id: int, direction: str, data: dict) -> int:
 
 def finish(conn, user_id: int, weighing_id: int, second_kg: str, bin_id: int, form_key: str) -> None:
     """Ważenie 2: liczy netto i zmienia stan pola."""
-    second = _vehicle_kg(second_kg)
+    second = vehicle_kg(second_kg)
     with transaction(conn):
         if stock.already_saved(conn, form_key):
             return
         row = get(conn, weighing_id)
         if row["status"] != "otwarte":
             raise UserError("To ważenie jest już zakończone.")
+        if row["stage"] != "wazenie2":
+            raise UserError("Najpierw potrzebny jest dobry wynik badania.")
         incoming = row["direction"] == "przyjecie"
         net = row["first_kg"] - second if incoming else second - row["first_kg"]
         if net <= 0:
@@ -151,7 +157,9 @@ def cancel(conn, user_id: int, weighing_id: int, reason: str) -> None:
     with transaction(conn):
         if get(conn, weighing_id)["status"] != "otwarte":
             raise UserError("Anulować można tylko otwarte ważenie.")
-        _end(conn, weighing_id, "anulowane", reason, user_id)
+        if conn.execute("SELECT 1 FROM fumigations WHERE weighing_id = ?", (weighing_id,)).fetchone():
+            raise UserError("Po rozpoczęciu gazowania nie można anulować, bo dostawca za nie płaci. Użyj zwrotu.")
+        end(conn, weighing_id, "anulowane", reason, user_id)
 
 
 def reverse(conn, user_id: int, weighing_id: int, reason: str, form_key: str) -> None:
@@ -170,10 +178,10 @@ def reverse(conn, user_id: int, weighing_id: int, reason: str, form_key: str) ->
         if target["kg"] + change < 0:
             raise UserError("Nie można wycofać: tego zboża nie ma już w polu.")
         stock.record(conn, form_key, "wycofanie", f"Ważenie {weighing_id}: {reason}", user_id, [(target, change)])
-        _end(conn, weighing_id, "wycofane", reason, user_id)
+        end(conn, weighing_id, "wycofane", reason, user_id)
 
 
-def _end(conn, weighing_id, status, reason, user_id) -> None:
+def end(conn, weighing_id, status, reason, user_id) -> None:
     conn.execute(
         "UPDATE weighings SET status = ?, end_reason = ?, end_at = ?, end_user_id = ? WHERE id = ?",
         (status, reason, int(time.time()), user_id, weighing_id),

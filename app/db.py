@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS commodities (
     id       INTEGER PRIMARY KEY,
     name     TEXT NOT NULL,
     name_key TEXT NOT NULL UNIQUE,
-    active   INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
+    active   INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
+    -- najwyższa przyjmowana wilgotność w setnych procenta: 1400 = 14%
+    max_moisture INTEGER NOT NULL DEFAULT 1400 CHECK (max_moisture BETWEEN 1 AND 10000)
 );
 CREATE TABLE IF NOT EXISTS sections (
     id          INTEGER PRIMARY KEY,
@@ -105,7 +107,9 @@ CREATE TABLE IF NOT EXISTS weighings (
     form_key       TEXT NOT NULL UNIQUE,
     direction      TEXT NOT NULL CHECK (direction IN ('przyjecie', 'wydanie')),
     status         TEXT NOT NULL DEFAULT 'otwarte'
-                   CHECK (status IN ('otwarte', 'zamkniete', 'anulowane', 'wycofane')),
+                   CHECK (status IN ('otwarte', 'zamkniete', 'anulowane', 'wycofane', 'odmowa', 'zwrot')),
+    -- przyjęcie: badanie -> wazenie2 albo badanie -> gazowanie -> powrot -> badanie; wydanie: od razu wazenie2
+    stage          TEXT NOT NULL CHECK (stage IN ('badanie', 'gazowanie', 'powrot', 'wazenie2')),
     partner_id     INTEGER NOT NULL REFERENCES partners(id),
     commodity_id   INTEGER NOT NULL REFERENCES commodities(id),
     vehicle        TEXT NOT NULL,
@@ -115,6 +119,10 @@ CREATE TABLE IF NOT EXISTS weighings (
     first_kg       INTEGER NOT NULL CHECK (typeof(first_kg) = 'integer' AND first_kg > 0),
     first_at       INTEGER NOT NULL,
     first_user_id  INTEGER NOT NULL REFERENCES users(id),
+    -- ważenie 1 sprzed gazowania, jeśli było powtórzone
+    initial_kg      INTEGER,
+    initial_at      INTEGER,
+    initial_user_id INTEGER REFERENCES users(id),
     second_kg      INTEGER CHECK (typeof(second_kg) IN ('integer', 'null') AND second_kg > 0),
     second_at      INTEGER,
     second_user_id INTEGER REFERENCES users(id),
@@ -124,16 +132,21 @@ CREATE TABLE IF NOT EXISTS weighings (
     end_reason     TEXT NOT NULL DEFAULT '',
     end_at         INTEGER,
     end_user_id    INTEGER REFERENCES users(id),
-    CHECK (status IN ('otwarte', 'anulowane') OR (second_kg IS NOT NULL AND second_at IS NOT NULL
+    CHECK (status NOT IN ('zamkniete', 'wycofane') OR (second_kg IS NOT NULL AND second_at IS NOT NULL
         AND second_user_id IS NOT NULL AND bin_id IS NOT NULL AND operation_id IS NOT NULL
         AND net_kg IS CASE direction WHEN 'przyjecie' THEN first_kg - second_kg ELSE second_kg - first_kg END))
 );
 -- jeden pojazd może mieć tylko jedno otwarte ważenie
 CREATE UNIQUE INDEX IF NOT EXISTS one_open_weighing ON weighings (vehicle_key) WHERE status = 'otwarte';
 CREATE TRIGGER IF NOT EXISTS first_weighing_is_final BEFORE UPDATE ON weighings
-WHEN NEW.first_kg <> OLD.first_kg OR NEW.direction <> OLD.direction OR NEW.partner_id <> OLD.partner_id
-  OR NEW.commodity_id <> OLD.commodity_id OR NEW.vehicle <> OLD.vehicle OR NEW.first_at <> OLD.first_at
-  OR NEW.first_user_id <> OLD.first_user_id
+WHEN NEW.direction <> OLD.direction OR NEW.partner_id <> OLD.partner_id
+  OR NEW.commodity_id <> OLD.commodity_id OR NEW.vehicle <> OLD.vehicle
+  OR ((NEW.first_kg <> OLD.first_kg OR NEW.first_at <> OLD.first_at OR NEW.first_user_id <> OLD.first_user_id
+       OR NEW.initial_kg IS NOT OLD.initial_kg OR NEW.initial_at IS NOT OLD.initial_at
+       OR NEW.initial_user_id IS NOT OLD.initial_user_id)
+      AND NOT (OLD.stage = 'powrot' AND NEW.stage = 'badanie' AND OLD.initial_kg IS NULL
+               AND NEW.initial_kg IS OLD.first_kg AND NEW.initial_at IS OLD.first_at
+               AND NEW.initial_user_id IS OLD.first_user_id))
 BEGIN SELECT RAISE(ABORT, 'pierwszego ważenia się nie zmienia'); END;
 CREATE TRIGGER IF NOT EXISTS closed_weighing_is_final BEFORE UPDATE ON weighings
 WHEN OLD.status <> 'otwarte' AND NOT (
@@ -144,6 +157,51 @@ WHEN OLD.status <> 'otwarte' AND NOT (
 BEGIN SELECT RAISE(ABORT, 'zamkniętego ważenia się nie zmienia'); END;
 CREATE TRIGGER IF NOT EXISTS weighings_no_delete BEFORE DELETE ON weighings
 BEGIN SELECT RAISE(ABORT, 'ważeń się nie usuwa'); END;
+
+CREATE TABLE IF NOT EXISTS exams (
+    id          INTEGER PRIMARY KEY,
+    weighing_id INTEGER NOT NULL REFERENCES weighings(id),
+    nr          INTEGER NOT NULL CHECK (nr IN (1, 2)),
+    moisture    INTEGER NOT NULL CHECK (moisture BETWEEN 0 AND 10000),
+    limit_value INTEGER NOT NULL,
+    dirty       INTEGER NOT NULL CHECK (dirty IN (0, 1)),
+    pests       INTEGER NOT NULL CHECK (pests IN (0, 1)),
+    notes       TEXT NOT NULL DEFAULT '',
+    result      TEXT NOT NULL CHECK (result IN ('ok', 'odmowa', 'gazowanie', 'zwrot')),
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    created_at  INTEGER NOT NULL,
+    UNIQUE (weighing_id, nr),
+    CHECK (result <> 'ok' OR (moisture <= limit_value AND dirty = 0 AND pests = 0)),
+    CHECK ((nr = 1 AND result <> 'zwrot') OR (nr = 2 AND result IN ('ok', 'zwrot')))
+);
+CREATE TABLE IF NOT EXISTS fumigations (
+    weighing_id    INTEGER PRIMARY KEY REFERENCES weighings(id),
+    started_at     INTEGER NOT NULL,
+    started_by_id  INTEGER NOT NULL REFERENCES users(id),
+    planned_end    INTEGER NOT NULL,
+    responsible_id INTEGER NOT NULL REFERENCES users(id),
+    notes          TEXT NOT NULL DEFAULT '',
+    confirmed_at   INTEGER,
+    confirm_note   TEXT NOT NULL DEFAULT '',
+    fee            INTEGER CHECK (fee >= 0),  -- w groszach
+    CHECK ((confirmed_at IS NULL) = (fee IS NULL))
+);
+CREATE TRIGGER IF NOT EXISTS exams_no_update BEFORE UPDATE ON exams
+BEGIN SELECT RAISE(ABORT, 'badań się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS exams_no_delete BEFORE DELETE ON exams
+BEGIN SELECT RAISE(ABORT, 'badań się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS fumigation_is_final BEFORE UPDATE ON fumigations WHEN OLD.confirmed_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'zakończonego gazowania się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS fumigations_no_delete BEFORE DELETE ON fumigations
+BEGIN SELECT RAISE(ABORT, 'gazowań się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS second_exam_after_fumigation BEFORE INSERT ON exams
+WHEN NEW.nr = 2 AND NOT EXISTS (
+    SELECT 1 FROM fumigations WHERE weighing_id = NEW.weighing_id AND confirmed_at IS NOT NULL)
+BEGIN SELECT RAISE(ABORT, 'gazowanie nie jest zakończone'); END;
+CREATE TRIGGER IF NOT EXISTS intake_needs_good_exam BEFORE UPDATE ON weighings
+WHEN NEW.status = 'zamkniete' AND OLD.status = 'otwarte' AND NEW.direction = 'przyjecie'
+ AND COALESCE((SELECT result FROM exams WHERE weighing_id = NEW.id ORDER BY nr DESC LIMIT 1), '') <> 'ok'
+BEGIN SELECT RAISE(ABORT, 'brak dobrego wyniku badania'); END;
 """
 
 SECTIONS = [
@@ -157,6 +215,44 @@ COMMODITIES = ["Pszenica", "Żyto", "Owies", "Pszenżyto"]
 def text_key(text: str) -> str:
     """Klucz do porównań. NOCASE w SQLite nie obejmuje polskich liter."""
     return " ".join(unicodedata.normalize("NFKC", text).split()).casefold()
+
+
+def _columns(conn, table: str) -> set[str]:
+    return {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+
+
+def _build(conn) -> None:
+    """Tworzy brakujące tabele i przebudowuje starsze. Całość w jednej transakcji."""
+    before = after = ""
+    old = _columns(conn, "commodities")
+    if old and "max_moisture" not in old:
+        before += """
+            ALTER TABLE commodities ADD COLUMN
+                max_moisture INTEGER NOT NULL DEFAULT 1400 CHECK (max_moisture BETWEEN 1 AND 10000);
+        """
+    old = _columns(conn, "weighings")
+    if old and "stage" not in old:
+        # krok 7 -> 8: nowe etapy i wyniki; ważenia zakończone wcześniej zostają bez badania
+        names = ", ".join(sorted(old))
+        before += """
+            DROP TRIGGER first_weighing_is_final;
+            DROP TRIGGER closed_weighing_is_final;
+            DROP TRIGGER weighings_no_delete;
+            DROP INDEX one_open_weighing;
+            ALTER TABLE weighings RENAME TO weighings_old;
+        """
+        after += f"""
+            INSERT INTO weighings ({names}, stage)
+                SELECT {names}, CASE WHEN status = 'otwarte' AND direction = 'przyjecie' THEN 'badanie'
+                                     ELSE 'wazenie2' END FROM weighings_old;
+            DROP TABLE weighings_old;
+        """
+    try:
+        conn.executescript(f"BEGIN IMMEDIATE; {before} {SCHEMA} {after} COMMIT;")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
 
 
 def _seed(conn) -> None:
@@ -190,7 +286,7 @@ def init() -> None:
     conn = connect()
     try:
         conn.execute("PRAGMA journal_mode = WAL")
-        conn.executescript(SCHEMA)
+        _build(conn)
         _seed(conn)
     finally:
         conn.close()

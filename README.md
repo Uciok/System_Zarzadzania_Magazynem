@@ -11,11 +11,11 @@ Gotowe:
 - sekcje magazynu, pola i gatunki zboża,
 - stan w kilogramach: ruchy, przesunięcia, korekty,
 - kontrahenci: dostawcy i odbiorcy,
-- ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza).
+- ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza),
+- badanie zboża, odmowa przyjęcia, gazowanie i zwrot.
 
 W planie:
 
-- badanie zboża, odmowa przyjęcia, gazowanie,
 - kontrakty i rozliczenia,
 - dokumenty do druku: kwit wagowy, PZ, WZ,
 - MCP do odczytu danych.
@@ -81,5 +81,6 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/stock.py`, `app/stock_pages.py` | stan, ruchy i ich strony |
 | `app/partners.py`, `app/partner_pages.py` | kontrahenci i ich strony |
 | `app/weighings.py`, `app/weighing_pages.py` | ważenia i ich strony |
+| `app/intake.py` | badanie, gazowanie, zwrot |
 | `app/templates`, `app/static` | szablony stron i wygląd |
 | `tests` | testy automatyczne |

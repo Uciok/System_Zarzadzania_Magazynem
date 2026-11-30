@@ -18,6 +18,17 @@ def format_time(timestamp: int) -> str:
     return datetime.fromtimestamp(timestamp).strftime("%d.%m.%Y %H:%M")
 
 
+def format_percent(value: int) -> str:
+    """1400 -> 14%, 1325 -> 13,25%"""
+    return f"{value / 100:.2f}".rstrip("0").rstrip(".").replace(".", ",") + "%"
+
+
+def format_money(grosze: int) -> str:
+    return f"{grosze / 100:,.2f}".replace(",", "\u00a0").replace(".", ",") + "\u00a0zł"
+
+
+templates.env.filters["percent"] = format_percent
+templates.env.filters["money"] = format_money
 templates.env.filters["kg"] = format_kg
 templates.env.filters["time"] = format_time
 
@@ -27,6 +38,13 @@ MESSAGES = {
     "wlaczono": "Konto włączone.",
     "haslo": "Hasło zmienione.",
     "zapisano": "Zapisano.",
+    "badanie": "Ważenie 1 zapisane. Teraz badanie.",
+    "dobre": "Badanie dobre. Pojazd jedzie na rozładunek, można wpuścić następny.",
+    "odmowa": "Odmowa przyjęcia zapisana.",
+    "gazowanie": "Wykryto robaki. Pojazd zjeżdża z wagi do gazowania.",
+    "gazowanie_start": "Gazowanie rozpoczęte.",
+    "gazowanie_koniec": "Koniec gazowania potwierdzony. Pojazd wraca na wagę.",
+    "zwrot": "Zwrot do dostawcy zapisany.",
     "wazenie1": "Ważenie 1 zapisane. Można wpuścić na wagę następny pojazd.",
 }
 

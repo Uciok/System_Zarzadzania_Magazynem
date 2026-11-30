@@ -1,5 +1,14 @@
 {% extends "base.html" %}
+{% macro people_select(selected) %}
+<label>Osoba odpowiedzialna
+  <select name="responsible_id" required>
+    <option value="">Wybierz</option>
+    {% for p in people %}<option value="{{ p.id }}" {{ "selected" if p.id | string == selected | string }}>{{ p.name }}</option>{% endfor %}
+  </select>
+</label>
+{% endmacro %}
 {% block content %}
+{% set f = f or {} %}
 <h1>{{ title }}: ważenie {{ w.id }}</h1>
 <dl class="facts">
   <div><dt>Stan</dt><dd>{{ statuses[w.status] }}</dd></div>
@@ -7,7 +16,18 @@
   <div><dt>Gatunek</dt><dd>{{ w.commodity }}</dd></div>
   <div><dt>Pojazd</dt><dd>{{ w.vehicle }}{% if w.driver %}, {{ w.driver }}{% endif %}</dd></div>
   {% if w.notes %}<div><dt>Uwagi</dt><dd>{{ w.notes }}</dd></div>{% endif %}
+  {% if w.initial_kg %}<div><dt>Ważenie 1 przed gazowaniem</dt><dd>{{ w.initial_kg | kg }} <small>{{ w.initial_at | time }}, {{ w.initial_user }}</small></dd></div>{% endif %}
   <div><dt>{{ labels[0] }}</dt><dd>{{ w.first_kg | kg }} <small>{{ w.first_at | time }}, {{ w.first_user }}</small></dd></div>
+  {% for e in exams %}
+  <div><dt>Badanie {{ e.nr }}</dt><dd><strong>{{ results[e.result] }}</strong>: wilgotność {{ e.moisture | percent }} (próg {{ e.limit_value | percent }}), zanieczyszczenia {{ "duże" if e.dirty else "w normie" }}, robaki {{ "są" if e.pests else "brak" }}{% if e.notes %}. {{ e.notes }}{% endif %} <small>{{ e.created_at | time }}, {{ e.user }}</small></dd></div>
+  {% endfor %}
+  {% if gassing %}
+  <div><dt>Gazowanie</dt><dd>od {{ gassing.started_at | time }}, planowany koniec {{ gassing.planned_end | time }}, odpowiada {{ gassing.responsible }}{% if gassing.notes %}. {{ gassing.notes }}{% endif %} <small>rozpoczęcie: {{ gassing.started_by }}</small></dd></div>
+  {% if gassing.confirmed_at %}
+  <div><dt>Koniec i przewietrzenie</dt><dd>{{ gassing.confirmed_at | time }}{% if gassing.confirm_note %}. {{ gassing.confirm_note }}{% endif %}</dd></div>
+  <div><dt>Opłata za gazowanie</dt><dd>{{ gassing.fee | money }}, płaci dostawca</dd></div>
+  {% endif %}
+  {% endif %}
   {% if w.second_kg %}
   <div><dt>{{ labels[1] }}</dt><dd>{{ w.second_kg | kg }} <small>{{ w.second_at | time }}, {{ w.second_user }}</small></dd></div>
   <div><dt>Netto</dt><dd><strong>{{ w.net_kg | kg }}</strong></dd></div>
@@ -15,7 +35,68 @@
   {% endif %}
   {% if w.end_at %}<div><dt>Powód</dt><dd>{{ w.end_reason }} <small>{{ w.end_at | time }}, {{ w.end_user }}</small></dd></div>{% endif %}
 </dl>
-{% if w.status == "otwarte" %}
+
+{% if w.status == "otwarte" and w.stage == "badanie" %}
+<h2>Badanie {{ exams | length + 1 }}</h2>
+<form method="post" action="/wazenia/{{ w.id }}/badanie" class="card">
+  <label>Wilgotność, % (przyjmujemy do {{ limit | percent }} włącznie) <input name="moisture" value="{{ f.moisture or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  <fieldset>
+    <legend>Zanieczyszczenia</legend>
+    <label class="check"><input type="radio" name="dirty" value="0" required {{ "checked" if f.dirty == "0" }}> W normie</label>
+    <label class="check"><input type="radio" name="dirty" value="1" {{ "checked" if f.dirty == "1" }}> Dużo</label>
+  </fieldset>
+  <fieldset>
+    <legend>Robaki</legend>
+    <label class="check"><input type="radio" name="pests" value="0" required {{ "checked" if f.pests == "0" }}> Brak</label>
+    <label class="check"><input type="radio" name="pests" value="1" {{ "checked" if f.pests == "1" }}> Są</label>
+  </fieldset>
+  <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
+  <button>Zapisz badanie</button>
+</form>
+
+{% elif w.status == "otwarte" and w.stage == "gazowanie" and not gassing %}
+<h2>Rozpoczęcie gazowania</h2>
+<p>Pojazd zjeżdża z wagi. Gazowanie odbywa się na pojeździe, pod plandeką.</p>
+<form method="post" action="/wazenia/{{ w.id }}/gazowanie" class="card">
+  <label>Planowany koniec <input name="planned_end" type="datetime-local" value="{{ f.planned_end or '' }}" required></label>
+  {{ people_select(f.responsible_id) }}
+  <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
+  <button>Rozpocznij gazowanie</button>
+</form>
+
+{% elif w.status == "otwarte" and w.stage == "gazowanie" %}
+<h2>Koniec gazowania</h2>
+{% if gassing.responsible_id == user.id %}
+<p>System nie zastępuje pomiaru gazu ani procedury BHP.</p>
+{% if now < gassing.planned_end %}<p class="note bad">Planowany koniec jeszcze nie minął. Wcześniejsze zakończenie wymaga podania powodu.</p>{% endif %}
+<form method="post" action="/wazenia/{{ w.id }}/koniec-gazowania" class="card">
+  <label class="check"><input type="checkbox" name="ended" value="true" required> Gazowanie zakończone</label>
+  <label class="check"><input type="checkbox" name="aired" value="true" required> Pojazd przewietrzony</label>
+  <label>Opłata za gazowanie, zł <input name="fee" value="{{ f.fee or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  <label>{{ "Powód wcześniejszego zakończenia" if now < gassing.planned_end else "Uwagi (nieobowiązkowo)" }} <input name="note" value="{{ f.note or '' }}" maxlength="300" autocomplete="off"></label>
+  <button>Potwierdź koniec</button>
+</form>
+{% else %}
+<p>Koniec gazowania i przewietrzenie może potwierdzić tylko {{ gassing.responsible }}.</p>
+{% endif %}
+{% if user.is_admin %}
+<details class="after">
+  <summary>Zmień osobę odpowiedzialną</summary>
+  <form method="post" action="/wazenia/{{ w.id }}/odpowiedzialny" class="card">
+    {{ people_select(gassing.responsible_id) }}
+    <button class="small">Zapisz</button>
+  </form>
+</details>
+{% endif %}
+
+{% elif w.status == "otwarte" and w.stage == "powrot" %}
+<h2>Ważenie 1 od nowa</h2>
+<form method="post" action="/wazenia/{{ w.id }}/ponownie" class="card">
+  <label>{{ labels[0] }}, kg <input name="first_kg" value="{{ f.first_kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <button>Zapisz i przejdź do badania</button>
+</form>
+
+{% elif w.status == "otwarte" %}
 <h2>Ważenie 2</h2>
 {% if bins %}
 <form method="post" action="/wazenia/{{ w.id }}/zamknij" class="card" data-first="{{ w.first_kg }}" data-direction="{{ w.direction }}">
@@ -36,6 +117,18 @@
 {% else %}
 <p>{{ "Nie ma aktywnego pola na ten gatunek. Administrator może je dodać na stronie Magazyn." if w.direction == "przyjecie" else "W magazynie nie ma tego gatunku." }}</p>
 {% endif %}
+{% endif %}
+
+{% if w.status == "otwarte" and gassing and gassing.confirmed_at %}
+<details class="after">
+  <summary>Zwrot do dostawcy</summary>
+  <form method="post" action="/wazenia/{{ w.id }}/zwrot" class="card">
+    <p>Stan magazynu się nie zmieni, a opłata za gazowanie zostaje.</p>
+    <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
+    <button class="small">Zapisz zwrot</button>
+  </form>
+</details>
+{% elif w.status == "otwarte" and not gassing %}
 <details class="after">
   <summary>Anuluj ważenie</summary>
   <form method="post" action="/wazenia/{{ w.id }}/anuluj" class="card">
@@ -48,7 +141,7 @@
   <summary>Wycofaj ważenie</summary>
   <form method="post" action="/wazenia/{{ w.id }}/wycofaj" class="card">
     <input type="hidden" name="form_key" value="{{ form_key }}">
-    <p>Stan pola wróci do wartości sprzed ważenia. Ważenie zostanie w historii.</p>
+    <p>System odwróci zmianę stanu pola. Ważenie zostanie w historii.</p>
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
     <button class="small">Wycofaj ważenie</button>
   </form>

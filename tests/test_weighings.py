@@ -19,11 +19,20 @@ def ready(server, bins):  # noqa: F811
     return bins
 
 
-def start(client, direction="przyjecie", commodity="Żyto", vehicle="EL 12345", first="30 000", partner=None, **extra):
+def start(client, direction="przyjecie", commodity="Żyto", vehicle="EL 12345", first="30 000", partner=None,
+          exam=True, **extra):
+    """Ważenie 1, a przy przyjęciu od razu dobre badanie."""
     partner = partner or ("Rolnik Testowy" if direction == "przyjecie" else "Młyn Testowy")
-    return client.post(f"/wazenia/nowe/{direction}", data={
+    response = client.post(f"/wazenia/nowe/{direction}", data={
         "partner_id": row_id("partners", partner), "commodity_id": row_id("commodities", commodity),
         "vehicle": vehicle, "first_kg": first, "form_key": key(), **extra})
+    if exam and direction == "przyjecie" and response.status_code == 303:
+        examine(client, number(response))
+    return response
+
+
+def examine(client, n, moisture="14", dirty="0", pests="0"):
+    return client.post(f"/wazenia/{n}/badanie", data={"moisture": moisture, "dirty": dirty, "pests": pests})
 
 
 def number(response):

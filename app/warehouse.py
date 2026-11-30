@@ -1,4 +1,5 @@
 """Sekcje, pola, gatunki i stan."""
+import re
 import sqlite3
 
 from .db import text_key, transaction
@@ -29,16 +30,32 @@ def commodities(conn, only_active=False):
     return sorted(rows, key=lambda r: (not r["active"], r["id"]))
 
 
-def save_commodity(conn, name: str, commodity_id: int | None = None) -> None:
+def parse_percent(text: str) -> int:
+    """Procent w setnych: "14" -> 1400, "13,5" -> 1350."""
+    match = re.fullmatch(r"([0-9]{1,3})(?:[.,]([0-9]{1,2}))?", text.strip().removesuffix("%").strip())
+    if not match:
+        raise UserError("Wpisz wilgotność w procentach, np. 13,5.")
+    value = int(match[1]) * 100 + int((match[2] or "").ljust(2, "0"))
+    if value > 10000:
+        raise UserError("Wilgotność nie może przekraczać 100%.")
+    return value
+
+
+def save_commodity(conn, name: str, max_moisture: str, commodity_id: int | None = None) -> None:
     name = _name(name, 60)
+    limit = parse_percent(max_moisture)
+    if limit == 0:
+        raise UserError("Próg wilgotności musi być większy od zera.")
     try:
         with transaction(conn):
             if commodity_id is None:
-                conn.execute("INSERT INTO commodities (name, name_key) VALUES (?, ?)", (name, text_key(name)))
+                conn.execute("INSERT INTO commodities (name, name_key, max_moisture) VALUES (?, ?, ?)",
+                             (name, text_key(name), limit))
             else:
                 _get(conn, "commodities", commodity_id, "Nie ma takiego gatunku.")
                 conn.execute(
-                    "UPDATE commodities SET name = ?, name_key = ? WHERE id = ?", (name, text_key(name), commodity_id)
+                    "UPDATE commodities SET name = ?, name_key = ?, max_moisture = ? WHERE id = ?",
+                    (name, text_key(name), limit, commodity_id),
                 )
     except sqlite3.IntegrityError:
         raise UserError("Taki gatunek już istnieje.")
