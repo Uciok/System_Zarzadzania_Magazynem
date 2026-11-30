@@ -8,9 +8,7 @@
   <h2 id="jest">Ten kontrahent jest już w bazie</h2>
   <p><strong>{{ duplicate.name }}</strong>{% if duplicate.city %}, {{ duplicate.city }}{% endif %}{% if duplicate.nip %}, NIP {{ duplicate.nip }}{% endif %}<br>
   {{ {"dostawca": "Tylko dostawca", "odbiorca": "Tylko odbiorca", "oba": "Dostawca i odbiorca"}[duplicate_role] }}{% if not duplicate.active %}, wyłączony{% endif %}</p>
-  {% if add_role %}
-  <p>Możesz dodać rolę {{ "odbiorcy" if add_role == "odbiorca" else "dostawcy" }}. Reszta zapisanych danych się nie zmieni.</p>
-  {% elif not duplicate.active %}
+  {% if not duplicate.active %}
   <p>Administrator może włączyć ten wpis na jego stronie.</p>
   {% endif %}
   <div class="actions">

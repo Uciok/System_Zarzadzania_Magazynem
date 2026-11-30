@@ -48,7 +48,6 @@
 <details class="more noprint">
   <summary>Anuluj dokument</summary>
   <form method="post" action="/dokumenty/{{ d.id }}/anuluj" class="card">
-    <p>Numer zostanie zajęty. Dla ważenia będzie można wystawić nowy dokument z aktualnymi danymi.</p>
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
     <button class="danger">Anuluj dokument</button>
   </form>

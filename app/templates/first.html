@@ -3,7 +3,6 @@
 {% block heading %}Pierwsze konto{% endblock %}
 {% block content %}
 {% if allowed %}
-<p>To będzie konto administratora. Administrator dodaje pozostałe osoby.</p>
 <form method="post" class="card">
   <label>Login <input name="login" value="{{ login or '' }}" autocomplete="username" autocapitalize="none" maxlength="50" required autofocus></label>
   <label>Imię i nazwisko <input name="name" value="{{ name or '' }}" autocomplete="name" maxlength="100" required></label>

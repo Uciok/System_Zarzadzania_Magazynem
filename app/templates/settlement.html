@@ -59,7 +59,6 @@
 {% endif %}
 {% if not r.cancelled_at and r.left %}
 <form method="post" action="/rozliczenia/{{ r.id }}/platnosc" class="card after">
-  <p class="muted">Wpis informuje, że płatność już się odbyła. System niczego nie przelewa.</p>
   <input type="hidden" name="form_key" value="{{ form_key }}">
   <div class="pair">
   <label>Kwota, zł <input name="amount" value="{{ f.amount }}" inputmode="decimal" autocomplete="off" required></label>

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block heading %}Asystent{% endblock %}
+{% block content %}
+{% if ready %}
+<section class="chat" data-history="{{ max_history }}">
+  <ol class="talk plain" id="talk" aria-live="polite"></ol>
+  <div class="ideas" id="ideas">
+    <button type="button" class="small">Ile mamy zboża i w których polach?</button>
+    <button type="button" class="small">Jakie pojazdy czekają i na co?</button>
+    <button type="button" class="small">Które kontrakty są otwarte i ile zostało?</button>
+    <button type="button" class="small">Ile przyjęliśmy w tym miesiącu?</button>
+  </div>
+  <form id="ask" class="ask">
+    <label>Twoje pytanie <input name="question" maxlength="{{ max_question }}" autocomplete="off" required autofocus></label>
+    <button>Zapytaj</button>
+  </form>
+</section>
+<noscript><p class="note bad">Asystent wymaga włączonego JavaScriptu.</p></noscript>
+<script src="/static/assistant.js" defer></script>
+{% else %}
+<div class="empty">
+  <p>Asystent nie jest jeszcze skonfigurowany. Na komputerze-serwerze dodaj do pliku <strong>.env</strong> w folderze programu klucz <strong>OPENROUTER_API_KEY</strong> i model <strong>OPENROUTER_MODEL</strong>.</p>
+</div>
+{% endif %}
+{% endblock %}

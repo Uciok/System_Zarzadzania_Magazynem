@@ -1,6 +1,6 @@
 # System zarządzania magazynem zbożowym: plan krok po kroku
 
-Wersja 2.21, 30.11.2026. Prowizoryczna aplikacja. **Stan: kroki 1–10 zamknięte, krok 11 zrobiony, czeka na akceptację.** Zmiany ustaleń są zgłaszane w trakcie budowy.
+Wersja 2.25, 30.11.2026. Prowizoryczna aplikacja. **Stan: wszystkie kroki 1–13 zamknięte.** Zmiany ustaleń są zgłaszane w trakcie budowy.
 
 Wcześniejszy, obszerny plan z monitoringiem (`docs/PLAN-pelny.md`) i szkic (`docs/szkic-magazynu.jpg`) są tylko lokalnie, poza repozytorium.
 
@@ -43,8 +43,9 @@ Robimy **jeden krok naraz**. Krok zaczyna się po wyraźnym „zaczynaj krok N".
 | 8 ✔ | Badanie na wadze, odmowa, gazowanie | Bez dobrego wyniku badania nie da się zamknąć przyjęcia ani zwiększyć stanu |
 | 9 ✔ | Kontrakty | Widać realizację kontraktu |
 | 10 ✔ | Rozliczenia | Kwota pomniejszona m.in. o gazowanie |
-| 11 | Dokumenty do druku | Kwit, PZ i WZ z poprawnymi danymi |
-| 12 | MCP | Claude odpowiada na pytania o stan i kontrakty |
+| 11 ✔ | Dokumenty do druku | Kwit, PZ i WZ z poprawnymi danymi |
+| 12 ✔ | MCP | Claude odpowiada na pytania o stan i kontrakty |
+| 13 ✔ | Asystent na stronie | Odpowiada na pytania o magazyn, na inne odmawia |
 
 ## Przyjęcie zboża: badanie i gazowanie
 

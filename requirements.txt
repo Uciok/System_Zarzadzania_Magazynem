@@ -3,6 +3,11 @@ uvicorn==0.55.0
 jinja2==3.1.6
 python-multipart==0.0.34
 
-# testy
+# asystent na stronie
 httpx==0.29.0
+
+# odczyt danych przez Claude (MCP)
+mcp==2.3.0
+
+# testy
 pytest==9.2.0

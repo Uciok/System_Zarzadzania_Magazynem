@@ -49,7 +49,6 @@
 
 {% elif w.status == "otwarte" and w.stage == "gazowanie" and not gassing %}
 <h2>Rozpoczęcie gazowania</h2>
-<p>Pojazd zjeżdża z wagi. Gazowanie odbywa się na pojeździe, pod plandeką.</p>
 <form method="post" action="/wazenia/{{ w.id }}/gazowanie" class="card">
   <label>Planowany koniec <input name="planned_end" type="datetime-local" value="{{ f.planned_end or '' }}" required></label>
   {{ people_select(f.responsible_id) }}
@@ -60,7 +59,6 @@
 {% elif w.status == "otwarte" and w.stage == "gazowanie" %}
 <h2>Koniec gazowania</h2>
 {% if gassing.responsible_id == user.id %}
-<p>System nie zastępuje pomiaru gazu ani procedury BHP.</p>
 {% if now < gassing.planned_end %}<p class="note info">Planowany koniec jeszcze nie minął. Wcześniejsze zakończenie wymaga podania powodu.</p>{% endif %}
 <form method="post" action="/wazenia/{{ w.id }}/koniec-gazowania" class="card">
   <label class="check"><input type="checkbox" name="ended" value="true" required> Gazowanie zakończone</label>
@@ -170,7 +168,6 @@
 <details>
   <summary>Zwrot do dostawcy</summary>
   <form method="post" action="/wazenia/{{ w.id }}/zwrot" class="card">
-    <p>Stan magazynu się nie zmieni, a opłata za gazowanie zostaje.</p>
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
     <button class="danger">Zapisz zwrot</button>
   </form>
@@ -188,7 +185,6 @@
   <summary>Wycofaj ważenie</summary>
   <form method="post" action="/wazenia/{{ w.id }}/wycofaj" class="card">
     <input type="hidden" name="form_key" value="{{ form_key }}">
-    <p>System odwróci zmianę stanu pola. Ważenie zostanie w historii.</p>
     <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
     <button class="danger">Wycofaj ważenie</button>
   </form>

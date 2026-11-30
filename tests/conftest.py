@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import auth
+from app import assistant, auth
 from app.main import app
 
 
@@ -9,6 +9,14 @@ from app.main import app
 def database(tmp_path, monkeypatch):
     monkeypatch.setenv("MAGAZYN_DB", str(tmp_path / "test.db"))
     auth._failures.clear()
+    # testy nigdy nie czytają prawdziwego klucza i nie łączą się z modelem
+    monkeypatch.setattr(assistant, "ENV_FILE", tmp_path / "brak.env")
+    for name in assistant.SETTINGS:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(assistant, "_post", lambda *a: pytest.fail("test próbował połączyć się z modelem"))
+    assistant._used.clear()
+    assistant._busy.clear()
+    assistant._down.clear()
 
 
 @pytest.fixture

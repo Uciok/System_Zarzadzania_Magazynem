@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "ui.html" import grain, shade, plate, status_tag, state_tag %}
 {% block heading %}Firma{% endblock %}
-{% block lead %}<p class="muted">Te dane trafiają do nagłówka nowych dokumentów. Wystawione wcześniej się nie zmieniają.</p>{% endblock %}
 {% block content %}
 <form method="post" class="card">
   <label>Nazwa <input name="name" value="{{ f.name or '' }}" maxlength="150" autocomplete="organization" required></label>

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "magazyn": {
+      "command": ".venv/bin/python",
+      "args": ["mcp_server.py"]
+    }
+  }
+}
