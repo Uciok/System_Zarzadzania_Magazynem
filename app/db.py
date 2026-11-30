@@ -99,6 +99,51 @@ CREATE TABLE IF NOT EXISTS partners (
     CHECK (is_supplier + is_recipient > 0),
     UNIQUE (name_key, city_key)
 );
+
+CREATE TABLE IF NOT EXISTS weighings (
+    id             INTEGER PRIMARY KEY,
+    form_key       TEXT NOT NULL UNIQUE,
+    direction      TEXT NOT NULL CHECK (direction IN ('przyjecie', 'wydanie')),
+    status         TEXT NOT NULL DEFAULT 'otwarte'
+                   CHECK (status IN ('otwarte', 'zamkniete', 'anulowane', 'wycofane')),
+    partner_id     INTEGER NOT NULL REFERENCES partners(id),
+    commodity_id   INTEGER NOT NULL REFERENCES commodities(id),
+    vehicle        TEXT NOT NULL,
+    vehicle_key    TEXT NOT NULL,
+    driver         TEXT NOT NULL DEFAULT '',
+    notes          TEXT NOT NULL DEFAULT '',
+    first_kg       INTEGER NOT NULL CHECK (typeof(first_kg) = 'integer' AND first_kg > 0),
+    first_at       INTEGER NOT NULL,
+    first_user_id  INTEGER NOT NULL REFERENCES users(id),
+    second_kg      INTEGER CHECK (typeof(second_kg) IN ('integer', 'null') AND second_kg > 0),
+    second_at      INTEGER,
+    second_user_id INTEGER REFERENCES users(id),
+    net_kg         INTEGER CHECK (net_kg > 0),
+    bin_id         INTEGER REFERENCES bins(id),
+    operation_id   INTEGER UNIQUE REFERENCES operations(id),
+    end_reason     TEXT NOT NULL DEFAULT '',
+    end_at         INTEGER,
+    end_user_id    INTEGER REFERENCES users(id),
+    CHECK (status IN ('otwarte', 'anulowane') OR (second_kg IS NOT NULL AND second_at IS NOT NULL
+        AND second_user_id IS NOT NULL AND bin_id IS NOT NULL AND operation_id IS NOT NULL
+        AND net_kg IS CASE direction WHEN 'przyjecie' THEN first_kg - second_kg ELSE second_kg - first_kg END))
+);
+-- jeden pojazd może mieć tylko jedno otwarte ważenie
+CREATE UNIQUE INDEX IF NOT EXISTS one_open_weighing ON weighings (vehicle_key) WHERE status = 'otwarte';
+CREATE TRIGGER IF NOT EXISTS first_weighing_is_final BEFORE UPDATE ON weighings
+WHEN NEW.first_kg <> OLD.first_kg OR NEW.direction <> OLD.direction OR NEW.partner_id <> OLD.partner_id
+  OR NEW.commodity_id <> OLD.commodity_id OR NEW.vehicle <> OLD.vehicle OR NEW.first_at <> OLD.first_at
+  OR NEW.first_user_id <> OLD.first_user_id
+BEGIN SELECT RAISE(ABORT, 'pierwszego ważenia się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS closed_weighing_is_final BEFORE UPDATE ON weighings
+WHEN OLD.status <> 'otwarte' AND NOT (
+    OLD.status = 'zamkniete' AND NEW.status = 'wycofane' AND NEW.second_kg = OLD.second_kg
+    AND NEW.second_at = OLD.second_at AND NEW.second_user_id = OLD.second_user_id AND NEW.net_kg = OLD.net_kg
+    AND NEW.bin_id = OLD.bin_id AND NEW.operation_id = OLD.operation_id AND NEW.notes = OLD.notes
+    AND NEW.driver = OLD.driver)
+BEGIN SELECT RAISE(ABORT, 'zamkniętego ważenia się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS weighings_no_delete BEFORE DELETE ON weighings
+BEGIN SELECT RAISE(ABORT, 'ważeń się nie usuwa'); END;
 """
 
 SECTIONS = [

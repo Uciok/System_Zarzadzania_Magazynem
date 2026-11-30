@@ -50,3 +50,9 @@ fieldset .check { margin-bottom: 6px; }
 .filters label:first-child { flex: 1 1 240px; max-width: 360px; }
 .filters button.small { margin-bottom: 14px; padding: 9px 18px; }
 .after { margin-top: 16px; }
+.facts { margin: 0; }
+.facts div { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facts dt { flex: 0 0 270px; color: #5c6356; }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; }
+small { color: #5c6356; }
+tr.off { color: #5c6356; }

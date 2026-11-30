@@ -27,6 +27,7 @@ MESSAGES = {
     "wlaczono": "Konto włączone.",
     "haslo": "Hasło zmienione.",
     "zapisano": "Zapisano.",
+    "wazenie1": "Ważenie 1 zapisane. Można wpuścić na wagę następny pojazd.",
 }
 
 

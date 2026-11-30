@@ -1,6 +1,6 @@
 # System zarządzania magazynem zbożowym: plan krok po kroku
 
-Wersja 2.11, 30.11.2026. Prowizoryczna aplikacja. **Stan: kroki 1–6 zamknięte, następny jest krok 7.** Zmiany ustaleń są zgłaszane w trakcie budowy.
+Wersja 2.14, 30.11.2026. Prowizoryczna aplikacja. **Stan: kroki 1–7 zamknięte, krok 8 w toku.** Zmiany ustaleń są zgłaszane w trakcie budowy.
 
 Wcześniejszy, obszerny plan z monitoringiem (`docs/PLAN-pelny.md`) i szkic (`docs/szkic-magazynu.jpg`) są tylko lokalnie, poza repozytorium.
 
@@ -39,7 +39,7 @@ Robimy **jeden krok naraz**. Krok zaczyna się po wyraźnym „zaczynaj krok N".
 | 4 ✔ | Magazyn: sekcje, pola, gatunki | Widać H1, H2A, H2B; można dodać gatunek |
 | 5 ✔ | Stan: ruchy, przesunięcia, korekty | Stan zgadza się z sumą ruchów, nie schodzi poniżej zera |
 | 6 ✔ | Kontrahenci | Można dodać dostawcę i odbiorcę |
-| 7 | Ważenie: przyjęcie i wydanie | Netto liczone z dwóch ważeń, stan się zmienia |
+| 7 ✔ | Ważenie: przyjęcie i wydanie | Netto liczone z dwóch ważeń, stan się zmienia |
 | 8 | Badanie na wadze, odmowa, gazowanie | Bez dobrego wyniku badania nie da się zamknąć przyjęcia ani zwiększyć stanu |
 | 9 | Kontrakty | Widać realizację kontraktu |
 | 10 | Rozliczenia | Kwota pomniejszona m.in. o gazowanie |
@@ -72,6 +72,7 @@ Ustalone:
   - Zwrot: nie ma od czego odjąć, więc powstaje osobna **należność od dostawcy**.
 - Wilgotność **powyżej 14%**: nie przyjmujemy. Dokładnie 14% jest jeszcze dobre.
 - Dużo zanieczyszczeń: nie przyjmujemy, ocena **na oko**. System zapisuje tylko decyzję i powód.
+- Pojazd czekający na ważenie 2 **nie blokuje wagi**. W tym czasie mogą wjechać następne pojazdy, a ważenia kończą się w dowolnej kolejności.
 - Próba jest brana **na wadze**, przy pierwszym ważeniu. Badania w kolejce na razie nie obsługujemy.
 
 Przyjęte propozycje:

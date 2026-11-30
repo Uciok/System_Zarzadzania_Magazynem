@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}: ważenie {{ w.id }}</h1>
+<dl class="facts">
+  <div><dt>Stan</dt><dd>{{ statuses[w.status] }}</dd></div>
+  <div><dt>{{ "Dostawca" if w.direction == "przyjecie" else "Odbiorca" }}</dt><dd>{{ w.partner }}</dd></div>
+  <div><dt>Gatunek</dt><dd>{{ w.commodity }}</dd></div>
+  <div><dt>Pojazd</dt><dd>{{ w.vehicle }}{% if w.driver %}, {{ w.driver }}{% endif %}</dd></div>
+  {% if w.notes %}<div><dt>Uwagi</dt><dd>{{ w.notes }}</dd></div>{% endif %}
+  <div><dt>{{ labels[0] }}</dt><dd>{{ w.first_kg | kg }} <small>{{ w.first_at | time }}, {{ w.first_user }}</small></dd></div>
+  {% if w.second_kg %}
+  <div><dt>{{ labels[1] }}</dt><dd>{{ w.second_kg | kg }} <small>{{ w.second_at | time }}, {{ w.second_user }}</small></dd></div>
+  <div><dt>Netto</dt><dd><strong>{{ w.net_kg | kg }}</strong></dd></div>
+  <div><dt>Pole</dt><dd>{{ w.section }} / {{ w.bin }}</dd></div>
+  {% endif %}
+  {% if w.end_at %}<div><dt>Powód</dt><dd>{{ w.end_reason }} <small>{{ w.end_at | time }}, {{ w.end_user }}</small></dd></div>{% endif %}
+</dl>
+{% if w.status == "otwarte" %}
+<h2>Ważenie 2</h2>
+{% if bins %}
+<form method="post" action="/wazenia/{{ w.id }}/zamknij" class="card" data-first="{{ w.first_kg }}" data-direction="{{ w.direction }}">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  <label>{{ "Do pola" if w.direction == "przyjecie" else "Z pola" }}
+    <select name="bin_id" required>
+      <option value="">Wybierz</option>
+      {% for b in bins %}
+      <option value="{{ b.id }}" {{ "selected" if b.id == bin_id or bins | length == 1 }}>{{ b.section }} / {{ b.name }} ({{ b.kg | kg }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>{{ labels[1] }}, kg <input name="second_kg" value="{{ second_kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <p>Netto: <output class="stock">–</output></p>
+  <button>Zamknij ważenie</button>
+</form>
+<script src="/static/net.js" defer></script>
+{% else %}
+<p>{{ "Nie ma aktywnego pola na ten gatunek. Administrator może je dodać na stronie Magazyn." if w.direction == "przyjecie" else "W magazynie nie ma tego gatunku." }}</p>
+{% endif %}
+<details class="after">
+  <summary>Anuluj ważenie</summary>
+  <form method="post" action="/wazenia/{{ w.id }}/anuluj" class="card">
+    <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
+    <button class="small">Anuluj ważenie</button>
+  </form>
+</details>
+{% elif w.status == "zamkniete" and user.is_admin %}
+<details class="after">
+  <summary>Wycofaj ważenie</summary>
+  <form method="post" action="/wazenia/{{ w.id }}/wycofaj" class="card">
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <p>Stan pola wróci do wartości sprzed ważenia. Ważenie zostanie w historii.</p>
+    <label>Powód <input name="reason" maxlength="200" autocomplete="off" required></label>
+    <button class="small">Wycofaj ważenie</button>
+  </form>
+</details>
+{% endif %}
+<p class="after"><a href="/wazenia">Wszystkie ważenia</a></p>
+{% endblock %}

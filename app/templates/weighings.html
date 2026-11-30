@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ważenia</h1>
+{% if not older %}
+<p class="links">
+  <a class="button" href="/wazenia/nowe/przyjecie">Nowe przyjęcie</a>
+  <a class="button" href="/wazenia/nowe/wydanie">Nowe wydanie</a>
+</p>
+<h2>Czekają na ważenie 2{% if open %} ({{ open | length }}){% endif %}</h2>
+{% if open %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Nr</th><th>Rodzaj</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th class="num">Ważenie 1</th><th>Od</th><th></th></tr></thead>
+  <tbody>
+  {% for w in open %}
+  <tr>
+    <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
+    <td>{{ directions[w.direction] }}</td>
+    <td><a href="/wazenia/{{ w.id }}">{{ w.vehicle }}</a></td>
+    <td>{{ w.partner }}</td>
+    <td>{{ w.commodity }}</td>
+    <td class="num">{{ w.first_kg | kg }}</td>
+    <td>{{ w.first_at | time }}</td>
+    <td><a href="/wazenia/{{ w.id }}">Ważenie 2</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Żaden pojazd nie czeka.</p>
+{% endif %}
+{% endif %}
+<h2>Zakończone</h2>
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Nr</th><th>Data</th><th>Rodzaj</th><th>Pojazd</th><th>Kontrahent</th><th>Gatunek</th><th>Pole</th><th class="num">Netto</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for w in rows %}
+  <tr class="{{ '' if w.status == 'zamkniete' else 'off' }}">
+    <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
+    <td>{{ (w.second_at or w.end_at) | time }}</td>
+    <td>{{ directions[w.direction] }}</td>
+    <td>{{ w.vehicle }}</td>
+    <td>{{ w.partner }}</td>
+    <td>{{ w.commodity }}</td>
+    <td>{% if w.bin %}{{ w.section }} / {{ w.bin }}{% endif %}</td>
+    <td class="num">{% if w.net_kg %}{{ w.net_kg | kg }}{% endif %}</td>
+    <td>{{ statuses[w.status] }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if more %}<p><a href="/wazenia?przed={{ more }}">Starsze ważenia</a></p>{% endif %}
+{% else %}
+<p>Brak zakończonych ważeń.</p>
+{% endif %}
+{% if older %}<p><a href="/wazenia">Wróć do najnowszych</a></p>{% endif %}
+{% endblock %}

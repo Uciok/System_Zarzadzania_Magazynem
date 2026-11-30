@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}: ważenie 1</h1>
+{% if partners %}
+<form method="post" class="card">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  <label>{{ "Dostawca" if direction == "przyjecie" else "Odbiorca" }}
+    <select name="partner_id" required>
+      <option value="">Wybierz</option>
+      {% for p in partners %}
+      <option value="{{ p.id }}" {{ "selected" if p.id | string == f.partner_id }}>{{ p.name }}{% if p.city %}, {{ p.city }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Gatunek
+    <select name="commodity_id" required>
+      <option value="">Wybierz</option>
+      {% for c in commodities %}
+      <option value="{{ c.id }}" {{ "selected" if c.id | string == f.commodity_id }}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Numer rejestracyjny <input name="vehicle" value="{{ f.vehicle or '' }}" maxlength="30" autocapitalize="characters" autocomplete="off" required></label>
+  <label>Kierowca (nieobowiązkowo) <input name="driver" value="{{ f.driver or '' }}" maxlength="100" autocomplete="off"></label>
+  <label>Uwagi (nieobowiązkowo) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
+  <label>{{ label }}, kg <input name="first_kg" value="{{ f.first_kg or '' }}" inputmode="numeric" autocomplete="off" required></label>
+  <button>Zapisz ważenie 1</button> <a class="cancel" href="/wazenia">Anuluj</a>
+</form>
+{% else %}
+<p>Nie ma żadnego {{ "dostawcy" if direction == "przyjecie" else "odbiorcy" }}. <a href="/kontrahenci/nowy">Dodaj kontrahenta</a></p>
+{% endif %}
+{% endblock %}
