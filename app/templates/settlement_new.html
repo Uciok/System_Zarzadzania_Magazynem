@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ kinds[w.kind] }}: rozliczenie ważenia {{ w.id }}</h1>
+<dl class="facts">
+  <div><dt>{{ "Odbiorca" if w.direction == "wydanie" else "Dostawca" }}</dt><dd>{{ w.partner }}</dd></div>
+  <div><dt>Gatunek</dt><dd>{{ w.commodity }}</dd></div>
+  {% if w.kind == "gazowanie" %}
+  <div><dt>Zboże</dt><dd>nieprzyjęte, dostawca płaci tylko za gazowanie</dd></div>
+  {% else %}
+  <div><dt>Netto</dt><dd>{{ w.net_kg | kg }}</dd></div>
+  <div><dt>Kontrakt</dt><dd>{{ w.contract or "bez kontraktu" }}</dd></div>
+  {% if value is not none %}
+  <div><dt>Cena z kontraktu</dt><dd>{{ w.contract_price | money }} za tonę</dd></div>
+  <div><dt>Wartość zboża</dt><dd>{{ value | money }}</dd></div>
+  {% endif %}
+  {% endif %}
+</dl>
+<form method="post" class="card after" data-kind="{{ w.kind }}" data-net="{{ w.net_kg or 0 }}" data-price="{{ w.contract_price or '' }}">
+  <input type="hidden" name="form_key" value="{{ form_key }}">
+  {% if w.kind != "gazowanie" %}
+  {% if w.contract_price %}
+  <input type="hidden" name="contract_price" value="{{ w.contract_price }}">
+  {% else %}
+  <label>Cena, zł za tonę netto <input name="price" value="{{ f.price or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  {% endif %}
+  {% endif %}
+  {% if w.fee and w.kind != "sprzedaz" %}
+  <label>Opłata za gazowanie, zł <input name="fumigation" value="{{ f.fumigation or '' }}" inputmode="decimal" autocomplete="off" required></label>
+  {% endif %}
+  {% if w.kind != "gazowanie" %}
+  <label>Inne potrącenia, zł (nieobowiązkowo) <input name="deduction" value="{{ f.deduction or '' }}" inputmode="decimal" autocomplete="off"></label>
+  {% endif %}
+  <label>Uwagi (wymagane przy potrąceniach i zmianie opłaty) <input name="notes" value="{{ f.notes or '' }}" maxlength="300" autocomplete="off"></label>
+  <p>Kwota: <output class="stock">–</output></p>
+  <button>Zapisz rozliczenie</button> <a class="cancel" href="/rozliczenia">Anuluj</a>
+</form>
+<script src="/static/settle.js" defer></script>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Rozliczenia</h1>
+<dl class="totals">
+  <div><dt>Do zapłaty przez nas</dt><dd>{{ balance.we_pay | money }}</dd></div>
+  <div><dt>Do otrzymania</dt><dd>{{ balance.they_pay | money }}</dd></div>
+</dl>
+<h2>Do rozliczenia{% if pending %} ({{ pending | length }}){% endif %}</h2>
+{% if pending %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Ważenie</th><th>Rodzaj</th><th>Kontrahent</th><th>Gatunek</th><th class="num">Netto</th><th>Kontrakt</th><th class="num">Gazowanie</th><th></th></tr></thead>
+  <tbody>
+  {% for w in pending %}
+  <tr>
+    <td><a href="/wazenia/{{ w.id }}">{{ w.id }}</a></td>
+    <td>{{ kinds[w.kind] }}</td>
+    <td>{{ w.partner }}</td>
+    <td>{{ w.commodity }}</td>
+    <td class="num">{% if w.kind != "gazowanie" %}{{ w.net_kg | kg }}{% endif %}</td>
+    <td>{{ w.contract or "bez kontraktu" }}</td>
+    <td class="num">{% if w.fee %}{{ w.fee | money }}{% endif %}</td>
+    <td><a href="/rozliczenia/nowe/{{ w.id }}">Rozlicz</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Wszystko jest rozliczone.</p>
+{% endif %}
+<h2>{{ "Wszystkie rozliczenia" if all else "Niezapłacone" }}</h2>
+{% if rows %}
+<div class="scroll">
+<table>
+  <thead><tr><th>Nr</th><th>Rodzaj</th><th>Kontrahent</th><th>Kto płaci</th><th class="num">Kwota</th><th class="num">Zostało</th><th>Stan</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{{ 'off' if r.cancelled_at else '' }}">
+    <td><a href="/rozliczenia/{{ r.id }}">{{ r.id }}</a></td>
+    <td>{{ kinds[r.kind] }}, ważenie {{ r.weighing_id }}</td>
+    <td>{{ r.partner }}</td>
+    <td>{{ "my" if r.we_pay else "kontrahent" }}</td>
+    <td class="num">{{ r.total | money }}</td>
+    <td class="num">{% if not r.cancelled_at %}{{ r.left | money }}{% endif %}</td>
+    <td>{{ r.state }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>Brak.</p>
+{% endif %}
+<p><a href="/rozliczenia{{ '' if all else '?wszystkie=true' }}">{{ "Pokaż tylko niezapłacone" if all else "Pokaż wszystkie" }}</a></p>
+{% endblock %}

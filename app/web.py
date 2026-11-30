@@ -24,7 +24,8 @@ def format_percent(value: int) -> str:
 
 
 def format_money(grosze: int) -> str:
-    return f"{grosze / 100:,.2f}".replace(",", "\u00a0").replace(".", ",") + "\u00a0zł"
+    text = f"{abs(grosze) // 100:,}".replace(",", "\u00a0") + f",{abs(grosze) % 100:02d}\u00a0zł"
+    return "\u2212" + text if grosze < 0 else text
 
 
 def format_date(text: str) -> str:

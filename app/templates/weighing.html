@@ -35,6 +35,7 @@
   <div><dt>Pole</dt><dd>{{ w.section }} / {{ w.bin }}</dd></div>
   {% endif %}
   {% if w.end_at %}<div><dt>Powód</dt><dd>{{ w.end_reason }} <small>{{ w.end_at | time }}, {{ w.end_user }}</small></dd></div>{% endif %}
+  {% if settlement %}<div><dt>Rozliczenie</dt><dd><a href="{{ settlement.url }}">{{ settlement.text }}</a></dd></div>{% endif %}
 </dl>
 
 {% if w.status == "otwarte" and w.stage == "badanie" %}

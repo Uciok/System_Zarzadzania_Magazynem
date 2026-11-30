@@ -13,11 +13,11 @@ Gotowe:
 - kontrahenci: dostawcy i odbiorcy,
 - ważenie przy przyjęciu i wydaniu (masa wpisywana z wyświetlacza),
 - badanie zboża, odmowa przyjęcia, gazowanie i zwrot,
-- kontrakty zakupu i sprzedaży z realizacją.
+- kontrakty zakupu i sprzedaży z realizacją,
+- rozliczenia i ewidencja płatności (bez VAT i faktur).
 
 W planie:
 
-- rozliczenia,
 - dokumenty do druku: kwit wagowy, PZ, WZ,
 - MCP do odczytu danych.
 
@@ -84,5 +84,6 @@ System działa po HTTP, bez szyfrowania. Używaj go tylko w zaufanej sieci lokal
 | `app/weighings.py`, `app/weighing_pages.py` | ważenia i ich strony |
 | `app/intake.py` | badanie, gazowanie, zwrot |
 | `app/contracts.py`, `app/contract_pages.py` | kontrakty i ich strony |
+| `app/settlements.py`, `app/settlement_pages.py` | rozliczenia, płatności i ich strony |
 | `app/templates`, `app/static` | szablony stron i wygląd |
 | `tests` | testy automatyczne |

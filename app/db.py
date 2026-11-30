@@ -252,6 +252,77 @@ CREATE TRIGGER IF NOT EXISTS contract_changes_no_update BEFORE UPDATE ON contrac
 BEGIN SELECT RAISE(ABORT, 'historii się nie zmienia'); END;
 CREATE TRIGGER IF NOT EXISTS contract_changes_no_delete BEFORE DELETE ON contract_changes
 BEGIN SELECT RAISE(ABORT, 'historii się nie usuwa'); END;
+
+-- Rozliczenie jednego ważenia, kwoty w groszach. zakup: płacimy dostawcy (ujemne: dostawca dopłaca nam),
+-- sprzedaz: odbiorca płaci nam, gazowanie: dostawca płaci nam za gazowanie zboża, którego nie przyjęliśmy.
+CREATE TABLE IF NOT EXISTS settlements (
+    id            INTEGER PRIMARY KEY,
+    form_key      TEXT NOT NULL UNIQUE,
+    weighing_id   INTEGER NOT NULL REFERENCES weighings(id),
+    kind          TEXT NOT NULL CHECK (kind IN ('zakup', 'sprzedaz', 'gazowanie')),
+    net_kg        INTEGER NOT NULL CHECK (net_kg >= 0),
+    price         INTEGER NOT NULL CHECK (price >= 0),
+    grain_value   INTEGER NOT NULL CHECK (grain_value = (net_kg * price + 500) / 1000),
+    fumigation    INTEGER NOT NULL CHECK (fumigation >= 0),
+    deduction     INTEGER NOT NULL CHECK (deduction >= 0),
+    amount        INTEGER NOT NULL,
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    INTEGER NOT NULL,
+    created_by    INTEGER NOT NULL REFERENCES users(id),
+    cancelled_at  INTEGER,
+    cancelled_by  INTEGER REFERENCES users(id),
+    cancel_reason TEXT NOT NULL DEFAULT '',
+    CHECK (amount = CASE kind WHEN 'gazowanie' THEN fumigation ELSE grain_value - fumigation - deduction END),
+    CHECK (kind <> 'sprzedaz' OR (fumigation = 0 AND amount >= 0)),
+    CHECK (kind <> 'gazowanie' OR (net_kg = 0 AND price = 0 AND deduction = 0))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_settlement ON settlements (weighing_id) WHERE cancelled_at IS NULL;
+CREATE TABLE IF NOT EXISTS payments (
+    id            INTEGER PRIMARY KEY,
+    form_key      TEXT NOT NULL UNIQUE,
+    settlement_id INTEGER NOT NULL REFERENCES settlements(id),
+    amount        INTEGER NOT NULL CHECK (typeof(amount) = 'integer' AND amount > 0),
+    paid_on       TEXT NOT NULL,
+    notes         TEXT NOT NULL DEFAULT '',
+    created_at    INTEGER NOT NULL,
+    created_by    INTEGER NOT NULL REFERENCES users(id),
+    cancelled_at  INTEGER,
+    cancelled_by  INTEGER REFERENCES users(id),
+    cancel_reason TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS payments_settlement ON payments (settlement_id);
+CREATE TRIGGER IF NOT EXISTS settlement_matches_weighing BEFORE INSERT ON settlements
+WHEN NOT EXISTS (SELECT 1 FROM weighings w WHERE w.id = NEW.weighing_id AND CASE NEW.kind
+    WHEN 'zakup' THEN w.direction = 'przyjecie' AND w.status = 'zamkniete' AND w.net_kg = NEW.net_kg
+    WHEN 'sprzedaz' THEN w.direction = 'wydanie' AND w.status = 'zamkniete' AND w.net_kg = NEW.net_kg
+    ELSE w.status IN ('zwrot', 'wycofane') AND EXISTS (
+        SELECT 1 FROM fumigations f WHERE f.weighing_id = w.id AND f.confirmed_at IS NOT NULL) END)
+BEGIN SELECT RAISE(ABORT, 'rozliczenie nie pasuje do ważenia'); END;
+CREATE TRIGGER IF NOT EXISTS settlement_is_final BEFORE UPDATE ON settlements
+WHEN OLD.cancelled_at IS NOT NULL OR NEW.cancelled_at IS NULL OR NEW.weighing_id <> OLD.weighing_id
+  OR NEW.kind <> OLD.kind OR NEW.amount <> OLD.amount OR NEW.net_kg <> OLD.net_kg OR NEW.price <> OLD.price
+  OR NEW.fumigation <> OLD.fumigation OR NEW.deduction <> OLD.deduction OR NEW.notes <> OLD.notes
+BEGIN SELECT RAISE(ABORT, 'rozliczenia się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS paid_settlement_stays BEFORE UPDATE ON settlements
+WHEN EXISTS (SELECT 1 FROM payments WHERE settlement_id = OLD.id AND cancelled_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'rozliczenie ma płatności'); END;
+CREATE TRIGGER IF NOT EXISTS settlements_no_delete BEFORE DELETE ON settlements
+BEGIN SELECT RAISE(ABORT, 'rozliczeń się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS payment_within_amount BEFORE INSERT ON payments
+WHEN NEW.amount + COALESCE((SELECT SUM(amount) FROM payments
+                            WHERE settlement_id = NEW.settlement_id AND cancelled_at IS NULL), 0)
+   > COALESCE((SELECT ABS(amount) FROM settlements WHERE id = NEW.settlement_id AND cancelled_at IS NULL), 0)
+BEGIN SELECT RAISE(ABORT, 'płatność większa niż pozostała kwota'); END;
+CREATE TRIGGER IF NOT EXISTS payment_is_final BEFORE UPDATE ON payments
+WHEN OLD.cancelled_at IS NOT NULL OR NEW.cancelled_at IS NULL OR NEW.amount <> OLD.amount
+  OR NEW.settlement_id <> OLD.settlement_id OR NEW.paid_on <> OLD.paid_on OR NEW.notes <> OLD.notes
+BEGIN SELECT RAISE(ABORT, 'płatności się nie zmienia'); END;
+CREATE TRIGGER IF NOT EXISTS payments_no_delete BEFORE DELETE ON payments
+BEGIN SELECT RAISE(ABORT, 'płatności się nie usuwa'); END;
+CREATE TRIGGER IF NOT EXISTS settled_weighing_stays BEFORE UPDATE ON weighings
+WHEN NEW.status <> OLD.status
+ AND EXISTS (SELECT 1 FROM settlements WHERE weighing_id = OLD.id AND cancelled_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'ważenie jest rozliczone'); END;
 """
 
 SECTIONS = [

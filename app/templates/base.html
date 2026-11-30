@@ -15,6 +15,7 @@
       <a href="/">Magazyn</a>
       <a href="/wazenia">Ważenia</a>
       <a href="/kontrakty">Kontrakty</a>
+      {% if user.is_admin %}<a href="/rozliczenia">Rozliczenia</a>{% endif %}
       <a href="/ruchy">Ruchy</a>
       <a href="/kontrahenci">Kontrahenci</a>
       <a href="/gatunki">Gatunki</a>

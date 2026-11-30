@@ -187,6 +187,10 @@ def reverse(conn, user_id: int, weighing_id: int, reason: str, form_key: str) ->
         row = get(conn, weighing_id)
         if row["status"] != "zamkniete":
             raise UserError("Wycofać można tylko zamknięte ważenie.")
+        if conn.execute(
+            "SELECT 1 FROM settlements WHERE weighing_id = ? AND cancelled_at IS NULL", (weighing_id,)
+        ).fetchone():
+            raise UserError("Ważenie jest rozliczone. Najpierw anuluj rozliczenie.")
         target = warehouse.get_bin(conn, row["bin_id"])
         if not target["active"] or target["commodity_id"] != row["commodity_id"]:
             raise UserError("Pole z tego ważenia jest wyłączone albo ma teraz inny gatunek.")
